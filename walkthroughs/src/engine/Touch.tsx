@@ -2,7 +2,8 @@ import React from "react";
 import { ease, lerp, seg } from "./time";
 
 export type Tap = { at: number; x: number; y: number; dur?: number };
-export type Swipe = { from: number; to: number; x: number; y0: number; y1: number };
+/** A drag. Vertical by default; give `x1` for a horizontal (or diagonal) drag ending at x1. */
+export type Swipe = { from: number; to: number; x: number; y0: number; y1: number; x1?: number };
 
 const LEAD = 0.25; // indicator appears this long before the press
 const TAIL = 0.22; // and fades this long after release
@@ -35,8 +36,13 @@ export const TouchIndicator: React.FC<{ t: number; taps: Tap[]; swipes: Swipe[] 
     const dragEnd = s.from + (s.to - s.from) * 0.45;
     if (t >= s.from - 0.18 && t <= dragEnd + 0.2) {
       const p = ease.inOut(seg(t, s.from, dragEnd));
-      x = s.x + 6 * p; // a thumb drifts slightly sideways
-      y = lerp(s.y0, s.y1, p);
+      if (s.x1 === undefined) {
+        x = s.x + 6 * p; // a thumb drifts slightly sideways
+        y = lerp(s.y0, s.y1, p);
+      } else {
+        x = lerp(s.x, s.x1, p);
+        y = lerp(s.y0, s.y1, p) - 4 * Math.sin(Math.PI * p); // a thumb arcs slightly
+      }
       const fadeIn = ease.out(seg(t, s.from - 0.18, s.from - 0.04));
       const fadeOut = 1 - ease.out(seg(t, dragEnd, dragEnd + 0.2));
       opacity = Math.min(fadeIn, fadeOut);

@@ -17,8 +17,10 @@ walkthroughs/
 │   ├── engine/                shared building blocks (stage, camera, screens,
 │   │   │                      taps, timing) used by every walkthrough
 │   │   └── variants.tsx       transparent-background variants (see below)
-│   └── walkthroughs/numu/     the Numu composition, timeline and theme
-├── public/numu/               3x Figma exports of the screens (read-only source)
+│   └── walkthroughs/
+│       ├── numu/              the Numu composition, timeline and theme
+│       └── tui/               TUI Travel Money (same structure)
+├── public/numu/, public/tui/  3x Figma exports of the screens (read-only source)
 ├── scripts/
 │   ├── render-web.mjs         renders all website files for one walkthrough
 │   ├── hevc-alpha.swift       HEVC-with-alpha encoder used by render-web (macOS)
@@ -90,6 +92,38 @@ Notes:
   in JavaScript rather than with `<source>` order (`videoCandidates` in
   `/main.js`).
 
+## TUI Travel Money
+
+Composition `tui` (`src/walkthroughs/tui/`), 1440 × 1800, 60 fps, 38.0 s.
+Source: Figma file "Tui Travel Money - Version 02" (`MEJySnWbXfxOs2Wg5kDCEw`),
+section "TUI flow" (`40002017:67186`), 11 screens exported at 3x into
+`public/tui/` (the Figma file is never edited). Review cut:
+`npm run render:tui` → `out/tui-v3.mp4`; local preview of the website files: `out/tui-preview.html`. Website files, once approved:
+`node scripts/render-web.mjs tui --fallback '<block colour>'`.
+
+Financial consistency: the video, not Figma, corrects the mockups so every
+figure follows one conversion (constants in `src/walkthroughs/tui/timeline.ts`):
+
+| Where                           | Design         | Video          |
+| ------------------------------- | -------------- | -------------- |
+| Convert: "FX Rate" label        | 1.2166         | 1.1425         |
+| 150 GBP × 1.1425                | 171,36 EUR     | 171.38 EUR     |
+| Review amount and "To"          | 171,36 EUR     | 171.38 EUR     |
+| Transfer successful message     | 171,36 EUR     | 171.38 EUR     |
+| EUR wallet balance after        | 4,836.32 (old) | 5,007.70 EUR   |
+| EUR history                     | (none)         | + Transfer credit +171.38 EUR |
+| Home total balance (GBP)        | 5,250.00       | 11,611.67 (sum of the four wallets) |
+| GBP history: Transfer debit     | +100 GBP       | -100 GBP       |
+| GBP history: Transfer credit    | -100 GBP       | +100 GBP       |
+| Overview at the end: GBP / EUR  | 2,850.72 / 4,836.32 | 2,700.72 / 5,007.70 |
+| Overview at the end: total      | 5,250.00       | 11,611.68 (171.38 EUR is 150.0044 GBP, so the rounded total gains 1p) |
+
+Decimal commas were changed to points to match the rest of the app. The home
+total converts EUR at the app's rate and assumes 1 GBP = 1.27 USD and
+25.5 MXN (no USD or MXN rate exists in the design). The carousel shows four
+page dots for its four cards (the design has five). The "MNX" label in the
+home history is never on screen, so it needed no fix.
+
 ## Masters
 
 Kept locally in `out/` (git-ignored; GitHub rejects files over 100 MB):
@@ -98,6 +132,11 @@ Kept locally in `out/` (git-ignored; GitHub rejects files over 100 MB):
   Re-render v3 with `npm run render:numu`.
 - `numu-alpha-master.webm` – transparent master, 1440 × 1800, 60 fps,
   VP9 near-lossless (24 MB). `npm run render:numu:master`.
+- `tui-v1.mp4` … `tui-v5.mp4` – TUI review cuts (`npm run render:tui` renders v5). `previous/v2/` keeps the v2 website files.
+- v5: the back button press dims only its circle (v4 showed a white square on the photo). `previous/v4/` keeps the v4 website files.
+- v4: card side strokes restored (the export draws them just outside the 343 pt box), more time on amount entry and less on Review, and the flow ends back on the overview with both wallets updated. `previous/v3/` keeps the v3 website files.
+- v3: carousel cards share the GBP card frame (the export puts the overflowing cards on Figma's dark canvas), the inserted history row spans the full width so the list borders stay unbroken, and the camera is cut to three held moves (cards; amount entry through Review; EUR balance and new row).
+- `tui-alpha-master.webm` – TUI transparent master, 1440 × 1800, 60 fps.
 - ProRes 4444 alpha master on demand (several GB):
   `node scripts/render-web.mjs numu --prores`.
 

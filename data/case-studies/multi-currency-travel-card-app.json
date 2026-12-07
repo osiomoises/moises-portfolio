@@ -92,6 +92,37 @@
       "tocLabel": "Overview"
     },
     {
+      "type": "video",
+      "heading": "The experience in action",
+      "description": "Moving money between currency wallets, from choosing a balance to seeing the converted funds arrive.",
+      "label": "Walkthrough of the TUI Travel Money app: browsing the currency wallets, converting 150 GBP to EUR, confirming with a passcode and returning to the updated overview.",
+      "sources": {
+        "webm": "assets/videos/tui-walkthrough.webm",
+        "hevc": "assets/videos/tui-walkthrough.hevc.mov",
+        "mp4": "assets/videos/tui-walkthrough.mp4"
+      },
+      "fallbackBackground": "#CFE6F3",
+      "poster": "assets/videos/tui-walkthrough-poster.webp",
+      "width": 1080,
+      "height": 1350,
+      "appearance": {
+        "background": "#CFE6F3",
+        "transparent": false,
+        "paddingX": 32,
+        "paddingY": 0,
+        "scale": 100,
+        "radius": 16,
+        "size": "standard",
+        "fitScreen": true
+      },
+      "playback": {
+        "autoplay": true,
+        "loop": true,
+        "controls": true,
+        "fullscreen": true
+      }
+    },
+    {
       "type": "section",
       "id": "problem",
       "heading": "Users & Problem",

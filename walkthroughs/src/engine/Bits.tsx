@@ -31,7 +31,7 @@ export const Text: React.FC<{
   y: number;
   w?: number;
   size: number;
-  weight: 400 | 500 | 700;
+  weight: 400 | 500 | 600 | 700;
   lineHeight: number;
   color: string;
   letterSpacing?: number;

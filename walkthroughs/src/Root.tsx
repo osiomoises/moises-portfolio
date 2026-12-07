@@ -2,6 +2,8 @@ import React from "react";
 import { WalkthroughVariants } from "./engine/variants";
 import { Numu } from "./walkthroughs/numu/Numu";
 import { DURATION, FPS } from "./walkthroughs/numu/timeline";
+import { Tui } from "./walkthroughs/tui/Tui";
+import { DURATION as TUI_DURATION, FPS as TUI_FPS } from "./walkthroughs/tui/timeline";
 
 // One set of compositions per case study walkthrough. All share the 4:5 canvas.
 // "numu" is the approved v3 master; the -alpha / -web variants are the same
@@ -9,5 +11,6 @@ import { DURATION, FPS } from "./walkthroughs/numu/timeline";
 export const Root: React.FC = () => (
   <>
     <WalkthroughVariants id="numu" component={Numu} seconds={DURATION} fps={FPS} width={1440} height={1800} fallbackBackground="#DCCBE3" />
+    <WalkthroughVariants id="tui" component={Tui} seconds={TUI_DURATION} fps={TUI_FPS} width={1440} height={1800} fallbackBackground="#faf9f7" />
   </>
 );
