@@ -97,6 +97,37 @@
       ]
     },
     {
+      "type": "video",
+      "heading": "The experience in action",
+      "description": "Sending crypto to a friend, from the familiar banking dashboard to choosing a contact, entering an amount in pounds and seeing the transaction arrive in the history.",
+      "label": "Walkthrough of the Nobo Finance app: switching from the fiat dashboard to crypto, sending £100 of USDC to a contact, confirming with a PIN and returning to the updated crypto dashboard.",
+      "sources": {
+        "webm": "assets/videos/nobo-walkthrough.webm",
+        "hevc": "assets/videos/nobo-walkthrough.hevc.mov",
+        "mp4": "assets/videos/nobo-walkthrough.mp4"
+      },
+      "fallbackBackground": "#1C1C1E",
+      "poster": "assets/videos/nobo-walkthrough-poster.webp",
+      "width": 1080,
+      "height": 1350,
+      "appearance": {
+        "background": "#1C1C1E",
+        "transparent": false,
+        "paddingX": 32,
+        "paddingY": 0,
+        "scale": 100,
+        "radius": 16,
+        "size": "standard",
+        "fitScreen": true
+      },
+      "playback": {
+        "autoplay": true,
+        "loop": true,
+        "controls": true,
+        "fullscreen": true
+      }
+    },
+    {
       "type": "section",
       "id": "section-02",
       "tocLabel": "Users & Problem",
