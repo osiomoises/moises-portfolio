@@ -744,6 +744,47 @@
     }
     .format-toolbar button:hover { background: rgba(255,255,255,0.14); }
     .format-toolbar button + button { border-left: 1px solid rgba(255,255,255,0.14); }
+
+    /* ── Video block ── */
+    .video-card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-left: 3px solid #be123c;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .video-editor__group {
+      font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase;
+      letter-spacing: 0.08em; margin: 18px 0 8px; padding-top: 12px; border-top: 1px solid #e2e8f0;
+    }
+    .video-preview {
+      position: relative;
+      background: repeating-conic-gradient(#f1f5f9 0 25%, #fff 0 50%) 0 0 / 16px 16px;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+    .video-preview iframe { display: block; border: 0; transform-origin: 0 0; background: transparent; }
+    .video-preview__empty { padding: 28px 16px; font-size: 12px; color: #94a3b8; text-align: center; }
+    .video-preview__bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+    .video-preview__info { font-size: 11px; color: #64748b; }
+    .video-source-row { display: flex; gap: 6px; align-items: center; }
+    .video-source-row .field-input { flex: 1; min-width: 0; }
+    .video-range { display: flex; align-items: center; gap: 8px; }
+    .video-range input[type="range"] { flex: 1; accent-color: #be123c; }
+    .video-range .field-input { width: 64px; text-align: right; }
+    .video-range__unit { font-size: 12px; color: #94a3b8; width: 18px; }
+    .video-size-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .video-size-row .field-input { width: 76px; }
+    .video-checks { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; }
+    .btn-small {
+      font-size: 11px; font-weight: 600; padding: 5px 9px; border-radius: 5px; cursor: pointer;
+      border: 1px solid #cbd5e1; background: #fff; color: #334155; white-space: nowrap;
+    }
+    .btn-small:hover:not(:disabled) { border-color: #be123c; color: #be123c; }
+    .btn-small:disabled { opacity: 0.5; cursor: not-allowed; }
   </style>
 </head>
 <body>
@@ -2424,10 +2465,334 @@ function renderCarouselFields(carousel, container, rerender, idHint) {
   container.appendChild(slidesWrap);
 }
 
+/* ─────────────────────────────────────────────
+   Video block
+   Data (same object in a section's blocks or standalone in the body):
+   { type: 'video', heading, description, label,
+     sources: { webm, hevc, mp4 }, fallbackBackground, poster, width, height,
+     appearance: { background, transparent, paddingX, paddingY, scale, radius, size, fitScreen },
+     playback:   { autoplay, loop, controls, fullscreen } }
+   Rendered by Renderer.video and played by VideoBlock (main.js); the preview
+   below runs both inside an iframe with the site's own style.css, so it shows
+   exactly what the case study page will show.
+───────────────────────────────────────────────*/
+function videoDefault() {
+  const D = Renderer.VIDEO_DEFAULTS;
+  return {
+    type: 'video', heading: '', description: '',
+    sources: { webm: '', hevc: '', mp4: '' },
+    poster: '', width: 1080, height: 1350,
+    appearance: Object.assign({}, D.appearance),
+    playback: Object.assign({}, D.playback),
+  };
+}
+
+const VIDEO_RATIOS = [
+  { value: '1080x1350', label: '4:5 · mobile walkthrough' },
+  { value: '1080x1920', label: '9:16 · mobile, full height' },
+  { value: '1080x1080', label: '1:1 · square' },
+  { value: '1920x1200', label: '16:10 · desktop walkthrough' },
+  { value: '1920x1080', label: '16:9 · desktop walkthrough' },
+  { value: '',          label: 'Custom' },
+];
+
+const VIDEO_SOURCES = [
+  { key: 'webm', label: 'WebM · alpha', hint: 'VP9 with transparency. Chrome, Firefox, Edge, Android.', ext: 'webm', purpose: 'video' },
+  { key: 'hevc', label: 'HEVC · alpha', hint: 'HEVC with transparency (.mov). Safari on Mac, iPhone, iPad.', ext: 'mov', purpose: 'video-hevc' },
+  { key: 'mp4',  label: 'MP4 fallback', hint: 'H.264 without transparency, rendered on the fallback colour below. For any browser that can’t show the alpha files.', ext: 'mp4', purpose: 'video-fallback' },
+];
+
+async function uploadVideo(file, idHint, purpose) {
+  const ext = (file.name.split('.').pop() || 'mp4').toLowerCase();
+  const q = new URLSearchParams({ id: idHint || '', purpose: purpose || '', ext });
+  const res = await fetch('/api/upload-video?' + q, { method: 'POST', body: file });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok || !json.ok) throw new Error(json.error || `Upload failed (${res.status})`);
+  return json.path;
+}
+
+async function uploadImageBlob(blob, idHint, purpose, ext) {
+  const file = new File([blob], `poster.${ext}`, { type: blob.type });
+  return uploadImage(file, idHint, purpose);
+}
+
+// Slider + number input, kept in sync.
+function rangeField(val, { min, max, step = 1, unit = 'px' }, onchange) {
+  const wrap = el('div', 'video-range');
+  const range = document.createElement('input');
+  range.type = 'range'; range.min = min; range.max = max; range.step = step; range.value = val;
+  const num = inp(String(val), () => {});
+  num.inputMode = 'numeric';
+  const u = el('span', 'video-range__unit'); u.textContent = unit;
+  range.oninput = () => { num.value = range.value; onchange(Number(range.value)); };
+  num.oninput = () => {
+    const n = Number(num.value);
+    const ok = num.value.trim() !== '' && Number.isFinite(n) && n >= min && n <= max;
+    num.classList.toggle('field-input--invalid', !ok);
+    if (ok) { range.value = n; onchange(n); }
+  };
+  wrap.append(range, num, u);
+  return wrap;
+}
+
+function hint(text) {
+  const h = el('p', 'field-hint');
+  h.textContent = text;
+  return h;
+}
+
+function renderVideoFields(block, container, idHint) {
+  // Older or hand-written data: fill the nested objects once
+  block.sources    = Object.assign({ webm: '', hevc: '', mp4: '' }, block.sources || {});
+  block.appearance = Object.assign({}, Renderer.VIDEO_DEFAULTS.appearance, block.appearance || {});
+  block.playback   = Object.assign({}, Renderer.VIDEO_DEFAULTS.playback, block.playback || {});
+  const A = block.appearance, P = block.playback;
+
+  /* ── Live preview ── */
+  const previewBar = el('div', 'video-preview__bar');
+  const info = el('span', 'video-preview__info');
+  const posterBtn = el('button', 'btn-small');
+  posterBtn.type = 'button';
+  posterBtn.textContent = 'Use current frame as poster';
+  posterBtn.title = 'Pause the preview on the frame you want, then click. Saved as a transparent WebP.';
+  previewBar.append(info, posterBtn);
+  const preview = el('div', 'video-preview');
+  container.append(preview, previewBar);
+  container.appendChild(hint('Live preview, as on the case study page. The site also keeps tall videos within the screen height (Fit to screen); the preview shows the full height.'));
+
+  let frame = null, frameDoc = null, fig = null;
+  function figure() { return frameDoc && frameDoc.querySelector('[data-video-block]'); }
+
+  function buildPreview() {
+    const html = Renderer.video(block);
+    preview.innerHTML = '';
+    frame = frameDoc = fig = null;
+    if (!html) {
+      const e = el('p', 'video-preview__empty');
+      e.textContent = 'Add a video file to see the preview.';
+      preview.appendChild(e);
+      info.textContent = '';
+      posterBtn.disabled = true;
+      return;
+    }
+    frame = document.createElement('iframe');
+    frame.title = 'Video block preview';
+    frame.srcdoc = `<!DOCTYPE html><html><head><base href="${location.href.replace(/[^/]*$/, '')}">
+<link rel="stylesheet" href="style.css">
+<style>html,body{background:transparent;margin:0}body{padding:1px 0}.cs-prose{max-width:none}
+.cs-prose .cs-video,.cs-prose .cs-video--big{width:auto;margin:0}.cs-video--fit .cs-video__frame{max-height:none}</style>
+</head><body><article class="cs-prose">${html}</article>
+<script src="renderer.js"><\/script><script src="main.js"><\/script>
+<script>window._initVideos()<\/script></body></html>`;
+    frame.onload = () => {
+      frameDoc = frame.contentDocument;
+      fig = figure();
+      layout();
+      const v = fig && fig.querySelector('video');
+      if (v) {
+        ['loadedmetadata', 'play', 'pause', 'emptied'].forEach(ev => v.addEventListener(ev, describe));
+        v.addEventListener('loadedmetadata', () => detectSize(v));
+      }
+      new frame.contentWindow.ResizeObserver(layout).observe(frameDoc.body);
+      describe();
+    };
+    preview.appendChild(frame);
+  }
+
+  // The iframe renders at the block's real width (680 or 800px) and is scaled to fit the panel.
+  function layout() {
+    if (!frame || !frameDoc) return;
+    const real = A.size === 'big' ? 800 : 680;
+    const avail = preview.clientWidth || real;
+    frame.style.width = real + 'px';
+    const h = frameDoc.body.scrollHeight;
+    const k = Math.min(1, avail / real, 620 / h);   // keep the preview within ~620px of height
+    frame.style.height = h + 'px';
+    frame.style.transform = `scale(${k})`;
+    frame.style.marginLeft = Math.max(0, (avail - real * k) / 2) + 'px';
+    preview.style.height = Math.ceil(h * k) + 'px';
+  }
+  window.addEventListener('resize', layout);
+
+  function describe() {
+    const f = figure();
+    const v = f && f.querySelector('video');
+    posterBtn.disabled = !v || !v.currentSrc;
+    if (!v) return;
+    const kind = { webm: 'WebM with alpha', hevc: 'HEVC with alpha', mp4: 'MP4 fallback (no alpha)' }[f.dataset.videoKind] || 'not loaded yet';
+    const dims = v.videoWidth ? ` · ${v.videoWidth}×${v.videoHeight}` : '';
+    info.textContent = `This browser plays: ${kind}${dims}`;
+  }
+
+  // Appearance changes restyle the preview in place (no reload of the video)
+  function restyle() {
+    const f = figure();
+    if (!f) return;
+    const st = Renderer.videoSettings(block);
+    f.setAttribute('style', Renderer.videoStyle(st));
+    const fallback = f.classList.contains('cs-video--fallback');
+    f.className = Renderer.videoClass(st) + (fallback ? ' cs-video--fallback' : '') + (f.classList.contains('is-paused') ? ' is-paused' : '');
+    layout();
+  }
+  let rebuildTimer = null;
+  const rebuild = () => { clearTimeout(rebuildTimer); rebuildTimer = setTimeout(buildPreview, 350); };
+
+  /* ── Content ── */
+  const g = t => { const h = el('p', 'video-editor__group'); h.textContent = t; container.appendChild(h); };
+  g('Content');
+  container.appendChild(fieldRow('Heading', inp(block.heading || '', v => { block.heading = v || undefined; rebuild(); }, 'Optional, e.g. The experience in action')));
+  container.appendChild(fieldRow('Description', ta(block.description || '', v => { block.description = v || undefined; rebuild(); }, 2)));
+  const labelWrap = el('div');
+  labelWrap.append(inp(block.label || '', v => { block.label = v || undefined; rebuild(); }, 'Defaults to the heading'),
+    hint('Read by screen readers. Describe what the walkthrough shows.'));
+  container.appendChild(fieldRow('Accessible label', labelWrap));
+
+  /* ── Video files ── */
+  g('Video files');
+  VIDEO_SOURCES.forEach(src => {
+    const wrap = el('div');
+    const row = el('div', 'video-source-row');
+    const text = inp(block.sources[src.key] || '', v => { block.sources[src.key] = v; rebuild(); }, `assets/videos/….${src.ext}`);
+    const file = document.createElement('input');
+    file.type = 'file'; file.accept = src.key === 'webm' ? 'video/webm,.webm' : 'video/mp4,video/quicktime,.mp4,.mov';
+    file.style.display = 'none';
+    const choose = el('button', 'btn-choose-image'); choose.type = 'button';
+    choose.textContent = block.sources[src.key] ? 'Replace' : 'Choose video';
+    choose.onclick = () => file.click();
+    const clear = removeBtn(() => { text.value = ''; block.sources[src.key] = ''; choose.textContent = 'Choose video'; status.textContent = ''; rebuild(); });
+    clear.title = 'Remove this file from the block (the file stays in assets/videos)';
+    const status = el('p', 'image-field__status');
+    file.onchange = async () => {
+      const f = file.files[0];
+      if (!f) return;
+      status.textContent = `Uploading ${(f.size / 1048576).toFixed(1)} MB…`;
+      status.className = 'image-field__status image-field__status--pending';
+      try {
+        const path = await uploadVideo(f, idHint, src.purpose);
+        text.value = path; block.sources[src.key] = path;
+        choose.textContent = 'Replace';
+        status.textContent = 'Saved as ' + path;
+        status.className = 'image-field__status image-field__status--ok';
+        buildPreview();
+      } catch (err) {
+        status.textContent = 'Upload failed: ' + err.message;
+        status.className = 'image-field__status image-field__status--error';
+      } finally { file.value = ''; }
+    };
+    row.append(text, choose, clear);
+    wrap.append(row, file, status, hint(src.hint));
+    container.appendChild(fieldRow(src.label, wrap));
+  });
+
+  const fbWrap = el('div');
+  fbWrap.append(colorField(block.fallbackBackground || A.background, v => { block.fallbackBackground = v; restyle(); }),
+    hint('The colour the MP4 fallback was rendered on. Where the fallback plays, the container uses this colour so no seam shows. Re-render the MP4 if you change it.'));
+  container.appendChild(fieldRow('Fallback colour', fbWrap));
+
+  // Size / aspect ratio: reserves the space before the video loads (no layout shift)
+  const sizeWrap = el('div');
+  const sizeRow = el('div', 'video-size-row');
+  const wIn = inp(String(block.width || ''), v => { block.width = Number(v) || undefined; ratioSel.value = matchRatio(); restyle(); }, 'Width');
+  const hIn = inp(String(block.height || ''), v => { block.height = Number(v) || undefined; ratioSel.value = matchRatio(); restyle(); }, 'Height');
+  const x = el('span', 'video-range__unit'); x.textContent = '×';
+  const matchRatio = () => {
+    const r = (block.width || 0) / (block.height || 1);
+    const hit = VIDEO_RATIOS.find(o => { if (!o.value) return false; const [a, b] = o.value.split('x').map(Number); return Math.abs(a / b - r) < 0.002; });
+    return hit ? hit.value : '';
+  };
+  const ratioSel = select(matchRatio(), v => {
+    if (!v) return;
+    const [a, b] = v.split('x').map(Number);
+    block.width = a; block.height = b; wIn.value = a; hIn.value = b; restyle();
+  }, VIDEO_RATIOS);
+  sizeRow.append(ratioSel, wIn, x, hIn);
+  sizeWrap.append(sizeRow, hint('Set automatically from the video file. Mobile and desktop walkthroughs can use any ratio.'));
+  container.appendChild(fieldRow('Aspect ratio', sizeWrap));
+
+  function detectSize(v) {
+    if (!v.videoWidth || (v.videoWidth === block.width && v.videoHeight === block.height)) return;
+    block.width = v.videoWidth; block.height = v.videoHeight;
+    wIn.value = block.width; hIn.value = block.height; ratioSel.value = matchRatio();
+    restyle();
+  }
+
+  /* ── Poster ── */
+  const posterWrap = el('div');
+  let posterField = imageField(block.poster || '', v => { block.poster = v || undefined; rebuild(); }, {
+    idHint, purpose: 'video-poster', placeholder: 'assets/videos/…-poster.webp', compact: true,
+  });
+  posterWrap.append(posterField, hint('Shown before playback. A transparent PNG or WebP sits on any background colour. Use the button under the preview to take one from the video.'));
+  container.appendChild(fieldRow('Poster image', posterWrap));
+
+  posterBtn.onclick = async () => {
+    const f = figure(); const v = f && f.querySelector('video');
+    if (!v || !v.videoWidth) return;
+    posterBtn.disabled = true; posterBtn.textContent = 'Saving poster…';
+    try {
+      const c = document.createElement('canvas');
+      c.width = v.videoWidth; c.height = v.videoHeight;
+      c.getContext('2d').drawImage(v, 0, 0);
+      const blob = await new Promise(r => c.toBlob(r, 'image/webp', 0.9));
+      const path = await uploadImageBlob(blob, idHint, 'video-poster', blob.type === 'image/webp' ? 'webp' : 'png');
+      block.poster = path;
+      const fresh = imageField(path, val => { block.poster = val || undefined; rebuild(); }, {
+        idHint, purpose: 'video-poster', placeholder: 'assets/videos/…-poster.webp', compact: true,
+      });
+      posterField.replaceWith(fresh); posterField = fresh;
+      posterBtn.textContent = 'Poster saved';
+      rebuild();
+    } catch (err) {
+      posterBtn.textContent = 'Poster failed: ' + err.message;
+    } finally {
+      setTimeout(() => { posterBtn.textContent = 'Use current frame as poster'; posterBtn.disabled = false; }, 2000);
+    }
+  };
+
+  /* ── Appearance ── */
+  g('Appearance');
+  const bgWrap = el('div');
+  bgWrap.append(colorField(A.background, v => { A.background = v; restyle(); }));
+  const transp = chk(A.transparent, v => { A.transparent = v; restyle(); }, 'Transparent (no container colour)');
+  transp.style.marginTop = '6px'; transp.style.display = 'inline-flex';
+  bgWrap.appendChild(transp);
+  container.appendChild(fieldRow('Background', bgWrap));
+  container.appendChild(fieldRow('Horizontal padding', rangeField(A.paddingX, { min: 0, max: 200 }, v => { A.paddingX = v; restyle(); })));
+  container.appendChild(fieldRow('Vertical padding',   rangeField(A.paddingY, { min: 0, max: 200 }, v => { A.paddingY = v; restyle(); })));
+  const scaleWrap = el('div');
+  scaleWrap.append(rangeField(A.scale, { min: 50, max: 150, unit: '%' }, v => { A.scale = v; restyle(); }),
+    hint('Size of the video inside its container. Above 100% crops the video’s empty margins.'));
+  container.appendChild(fieldRow('Video scale', scaleWrap));
+  container.appendChild(fieldRow('Corner radius', rangeField(A.radius, { min: 0, max: 64 }, v => { A.radius = v; restyle(); })));
+  const widthWrap = el('div');
+  widthWrap.append(select(A.size, v => { A.size = v; restyle(); }, [
+    { value: 'standard', label: 'Standard · 680px, text column' },
+    { value: 'big',      label: 'Big · 800px, like Big carousels' },
+  ]));
+  const fit = chk(A.fitScreen, v => { A.fitScreen = v; restyle(); }, 'Fit to screen height');
+  fit.style.marginTop = '6px'; fit.style.display = 'inline-flex';
+  widthWrap.append(fit, hint('Phones use the full width and half the padding.'));
+  container.appendChild(fieldRow('Width', widthWrap));
+
+  /* ── Playback ── */
+  g('Playback');
+  const checks = el('div', 'video-checks');
+  checks.append(
+    chk(P.autoplay,   v => { P.autoplay = v; rebuild(); },   'Autoplay when in view (pauses when scrolled away; never with reduced motion)'),
+    chk(P.loop,       v => { P.loop = v; rebuild(); },       'Loop'),
+    chk(P.controls,   v => { P.controls = v; rebuild(); },   'Show play / pause button'),
+    chk(P.fullscreen, v => { P.fullscreen = v; rebuild(); }, 'Allow fullscreen'),
+  );
+  checks.appendChild(hint('Always muted and played inline on phones. Walkthroughs carry no sound.'));
+  container.appendChild(fieldRow('Options', checks));
+
+  buildPreview();
+}
+
 const BLOCK_COLORS = {
   paragraph: '#3b82f6', callout: '#d97706', subheading: '#7c3aed',
   list: '#16a34a', image: '#db2777', carousel: '#ea580c', metrics: '#0891b2',
   personas: '#0f766e', infoListCard: '#64748b', keyInsightsTable: '#b5603a',
+  video: '#be123c',
 };
 
 const BLOCK_TYPES = [
@@ -2441,9 +2806,10 @@ const BLOCK_TYPES = [
   { value: 'image',        label: 'Image' },
   { value: 'carousel',     label: 'Carousel' },
   { value: 'metrics',      label: 'Metrics' },
+  { value: 'video',        label: 'Video' },
 ];
 
-const COMPLEX_BLOCKS = ['personas', 'carousel', 'metrics', 'infoListCard', 'keyInsightsTable'];
+const COMPLEX_BLOCKS = ['personas', 'carousel', 'metrics', 'infoListCard', 'keyInsightsTable', 'video'];
 
 // Supported size values per component — mirrors the CSS modifier classes
 // (cs-hero-image--*, cs-carousel--*) actually defined in style.css.
@@ -2469,6 +2835,7 @@ function blockDefault(type) {
     case 'personas':     return { type: 'personas',     items: [{ role: '', quote: '', goal: '', challenge: '', image: '' }] };
     case 'infoListCard':       return { type: 'infoListCard', title: '', items: [''] };
     case 'keyInsightsTable':  return { type: 'keyInsightsTable', title: 'Key insights', items: [{ finding: '', insight: '' }] };
+    case 'video':        return videoDefault();
     default: return null;
   }
 }
@@ -2550,6 +2917,10 @@ function renderBlock(block, container, rerender, onRemove, blocksArray, bi, idHi
 
     case 'carousel':
       renderCarouselFields(block, wrap, rerender, idHint);
+      break;
+
+    case 'video':
+      renderVideoFields(block, wrap, idHint);
       break;
 
     case 'metrics': {
@@ -2816,6 +3187,36 @@ function renderBodyEditor(doc, containerId, opts) {
 
       renderCarouselFields(item, card, rerender, doc.id);
       container.appendChild(card);
+
+    } else if (item.type === 'video') {
+      const card = el('div', 'video-card');
+      const header = el('div', 'persona-card-header');
+      header.appendChild(chip('Video', BLOCK_COLORS.video));
+      const headerActions = el('div', 'section-header-actions');
+      const mk = (text, title, disabled, fn, cls) => {
+        const b = el('button', 'btn-action' + (cls ? ' ' + cls : ''));
+        b.textContent = text; b.title = title; b.disabled = disabled; b.onclick = fn;
+        return b;
+      };
+      headerActions.append(
+        mk('↑', 'Move up', idx === 0, () => {
+          [doc.body[idx - 1], doc.body[idx]] = [doc.body[idx], doc.body[idx - 1]];
+          rerender(); notify();
+        }),
+        mk('↓', 'Move down', idx === doc.body.length - 1, () => {
+          [doc.body[idx + 1], doc.body[idx]] = [doc.body[idx], doc.body[idx + 1]];
+          rerender(); notify();
+        }),
+        mk('Remove', 'Remove this video', false, () => {
+          if (!confirm(`Remove this video block${item.heading ? ` "${item.heading}"` : ''}?\n\nIts settings will be lost (the video files stay in assets/videos).`)) return;
+          doc.body.splice(idx, 1);
+          rerender(); notify();
+        }, 'btn-action--danger'),
+      );
+      header.appendChild(headerActions);
+      card.appendChild(header);
+      renderVideoFields(item, card, doc.id);
+      container.appendChild(card);
     }
   });
 
@@ -2833,6 +3234,15 @@ function renderBodyEditor(doc, containerId, opts) {
     rerender();
     notify();
   }));
+
+  // ── Add video (standalone, between sections) ──
+  const addVideoBtn = addBtn('+ Add video', () => {
+    doc.body.push(videoDefault());
+    rerender();
+    notify();
+  });
+  addVideoBtn.style.marginLeft = '8px';
+  container.appendChild(addVideoBtn);
 }
 
 function renderCsBody() {

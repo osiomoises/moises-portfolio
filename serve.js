@@ -5,6 +5,10 @@
  * Extra endpoints (local only — not exposed on GitHub Pages):
  *   POST /api/save   { path, content }  — write a .json file inside data/
  *   POST /api/delete { path }           — delete a .json file inside data/
+ *   POST /api/upload-image { id, purpose, ext, dataBase64 } — assets/images/
+ *   POST /api/upload-video?id=…&purpose=…&ext=webm  (raw bytes) — assets/videos/
+ *
+ * Static files honour HTTP Range requests, which Safari needs to play video.
  *
  * Safety: both endpoints resolve the requested path and confirm it starts
  * with <root>/data/ and carries a .json extension before touching disk.
@@ -18,6 +22,7 @@ const PORT = 3000;
 const ROOT = __dirname;
 const DATA   = path.join(ROOT, 'data');            // only directory writable via /api/save, /api/delete
 const IMAGES = path.join(ROOT, 'assets', 'images'); // only directory writable via /api/upload-image
+const VIDEOS = path.join(ROOT, 'assets', 'videos'); // only directory writable via /api/upload-video
 
 const MIME = {
   '.html':  'text/html; charset=utf-8',
@@ -34,9 +39,14 @@ const MIME = {
   '.woff':  'font/woff',
   '.woff2': 'font/woff2',
   '.json':  'application/json',
+  '.webm':  'video/webm',
+  '.mp4':   'video/mp4',
+  '.mov':   'video/quicktime',
 };
 
 const IMAGE_EXT = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'svg']);
+const VIDEO_EXT = new Set(['webm', 'mp4', 'mov']);
+const VIDEO_MAX_BYTES = 200 * 1024 * 1024;
 
 /* ── Path validation ──────────────────────────────────────────────────────── */
 function safeDataPath(rel) {
@@ -57,11 +67,11 @@ function slugify(s) {
     .replace(/^-+|-+$/g, '');
 }
 
-// Appends -2, -3, … until an unused filename in IMAGES is found.
-function uniqueImageFilename(base, ext) {
+// Appends -2, -3, … until an unused filename in dir (default IMAGES) is found.
+function uniqueImageFilename(base, ext, dir = IMAGES) {
   let name = `${base}.${ext}`;
   let n = 2;
-  while (fs.existsSync(path.join(IMAGES, name))) {
+  while (fs.existsSync(path.join(dir, name))) {
     name = `${base}-${n}.${ext}`;
     n++;
   }
@@ -201,11 +211,60 @@ async function handleUploadImage(req, res) {
   );
 }
 
+/* ── POST /api/upload-video ───────────────────────────────────────────────── */
+// Query: ?id=…&purpose=…&ext=webm|mp4|mov — body: the raw file bytes,
+// streamed to disk (videos are too large for the JSON/base64 route).
+// As with images, the filename is built only from slugified id/purpose.
+function handleUploadVideo(req, res) {
+  const q = new URL(req.url, 'http://localhost').searchParams;
+  const ext = String(q.get('ext') || '').toLowerCase().replace(/^\./, '');
+  if (!VIDEO_EXT.has(ext))
+    return send(res, 400, { ok: false, error: `Unsupported video type: .${ext}` });
+
+  const idSlug      = slugify(q.get('id')) || 'video';
+  const purposeSlug = slugify(q.get('purpose'));
+  const base = purposeSlug ? `${idSlug}-${purposeSlug}` : idSlug;
+
+  try { fs.mkdirSync(VIDEOS, { recursive: true }); }
+  catch (e) { return send(res, 500, { ok: false, error: `Could not create assets/videos: ${e.message}` }); }
+
+  const filename = uniqueImageFilename(base, ext, VIDEOS);
+  const abs = path.join(VIDEOS, filename);
+  if (!abs.startsWith(VIDEOS + path.sep))
+    return send(res, 400, { ok: false, error: 'Invalid filename' });
+
+  const tmp = abs + '.tmp';
+  const out = fs.createWriteStream(tmp);
+  let size = 0, failed = false;
+  const fail = (status, msg) => {
+    if (failed) return;
+    failed = true;
+    out.destroy();
+    fs.unlink(tmp, () => {});
+    send(res, status, { ok: false, error: msg });
+  };
+  req.on('data', chunk => {
+    size += chunk.length;
+    if (size > VIDEO_MAX_BYTES) { req.destroy(); fail(413, 'Video too large (max 200 MB)'); }
+  });
+  req.on('error', e => fail(500, e.message));
+  out.on('error', e => fail(500, e.message));
+  out.on('finish', () => {
+    if (failed) return;
+    if (size === 0) { fs.unlink(tmp, () => {}); return send(res, 400, { ok: false, error: 'Empty file' }); }
+    fs.rename(tmp, abs, err => err
+      ? fail(500, err.message)
+      : send(res, 200, { ok: true, path: `assets/videos/${filename}` }));
+  });
+  req.pipe(out);
+}
+
 /* ── Static file server ───────────────────────────────────────────────────── */
 http.createServer(async (req, res) => {
   if (req.method === 'POST' && req.url === '/api/save')         return handleSave(req, res);
   if (req.method === 'POST' && req.url === '/api/delete')       return handleDelete(req, res);
   if (req.method === 'POST' && req.url === '/api/upload-image') return handleUploadImage(req, res);
+  if (req.method === 'POST' && req.url.startsWith('/api/upload-video?')) return handleUploadVideo(req, res);
 
   const urlPath  = req.url.split('?')[0];
   const filePath = path.join(ROOT, urlPath === '/' ? 'index.html' : urlPath);
@@ -216,15 +275,33 @@ http.createServer(async (req, res) => {
     res.writeHead(403); res.end('Forbidden'); return;
   }
 
-  fs.readFile(filePath, (err, data) => {
-    if (err) { res.writeHead(404); res.end('Not found'); return; }
-    const ext = path.extname(filePath).toLowerCase();
-    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
-    res.end(data);
+  // Streams the file, honouring a single "Range: bytes=a-b" request (Safari
+  // plays video only from servers that answer ranges with 206).
+  fs.stat(filePath, (err, stat) => {
+    if (err || !stat.isFile()) { res.writeHead(404); res.end('Not found'); return; }
+    const ext  = path.extname(filePath).toLowerCase();
+    const type = MIME[ext] || 'application/octet-stream';
+    const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    if (m && (m[1] || m[2])) {
+      let start = m[1] ? +m[1] : Math.max(0, stat.size - +m[2]);
+      let end   = m[1] && m[2] ? Math.min(+m[2], stat.size - 1) : stat.size - 1;
+      if (start > end || start >= stat.size) {
+        res.writeHead(416, { 'Content-Range': `bytes */${stat.size}` }); res.end(); return;
+      }
+      res.writeHead(206, {
+        'Content-Type': type, 'Accept-Ranges': 'bytes',
+        'Content-Range': `bytes ${start}-${end}/${stat.size}`, 'Content-Length': end - start + 1,
+      });
+      fs.createReadStream(filePath, { start, end }).pipe(res);
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Content-Length': stat.size });
+    fs.createReadStream(filePath).pipe(res);
   });
 }).listen(PORT, '127.0.0.1', () => {
   console.log(`Static server → http://localhost:${PORT}`);
   console.log(`Write API     → POST /api/save         (data/*.json only)`);
   console.log(`Delete API    → POST /api/delete       (data/*.json only)`);
   console.log(`Upload API    → POST /api/upload-image (assets/images/* only)`);
+  console.log(`Upload API    → POST /api/upload-video (assets/videos/* only)`);
 });

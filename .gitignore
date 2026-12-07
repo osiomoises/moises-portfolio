@@ -16,3 +16,8 @@ blob-report/
 # Env / secrets
 .env
 .env.local
+
+# Walkthrough videos: renders, masters and intermediates stay local
+# (too large for git; GitHub rejects files over 100 MB). The website copies
+# live in assets/videos/, the source compositions in walkthroughs/src/.
+walkthroughs/out/

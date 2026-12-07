@@ -276,6 +276,192 @@ function initToc() {
 /* ============================================
    Boot
    ============================================ */
+/* ============================================
+   Video block — see Renderer.video
+   - Picks the one source this browser shows with transparency:
+     Safari / every iOS browser → HEVC with alpha; Chrome, Firefox, Edge,
+     Android → WebM VP9 with alpha; anything else (or a failed load) → the
+     flattened MP4, and the container switches to the colour that MP4 was
+     rendered on, so the fallback never shows a seam.
+   - Loads nothing until the block is within ~1 screen of the viewport.
+   - Autoplays muted and inline once well in view (if enabled), pauses when
+     it leaves, never resumes after the reader paused it, and never
+     autoplays under prefers-reduced-motion.
+   ============================================ */
+const VIDEO_ICONS = {
+  play:  `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 1.8v10.4a.6.6 0 0 0 .9.5l8.2-5.2a.6.6 0 0 0 0-1L4.4 1.3a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg>`,
+  pause: `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="3" y="2" width="2.8" height="10" rx=".8" fill="currentColor"/><rect x="8.2" y="2" width="2.8" height="10" rx=".8" fill="currentColor"/></svg>`,
+  playLarge: `<svg width="22" height="22" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 1.8v10.4a.6.6 0 0 0 .9.5l8.2-5.2a.6.6 0 0 0 0-1L4.4 1.3a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg>`,
+  fullscreen: `<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 5V1.5H5M9 1.5h3.5V5M12.5 9v3.5H9M5 12.5H1.5V9"/></svg>`,
+  exitFullscreen: `<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 1.5V5H1.5M12.5 5H9V1.5M9 12.5V9h3.5M1.5 9H5v3.5"/></svg>`,
+};
+
+// Which source to use, in order of preference, for this browser.
+// Exposed for the editor, which shows the same choice in its preview.
+function videoCandidates(sources, video) {
+  const ua = navigator.userAgent;
+  const iOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const safari = /^((?!chrome|chromium|android|crios|fxios|edg).)*safari/i.test(ua);
+  const webkitOnly = iOS || safari;            // VP9 plays here, but without alpha
+  const list = [];
+  if (webkitOnly && sources.hevc && video.canPlayType('video/mp4; codecs="hvc1"'))
+    list.push({ src: sources.hevc, kind: 'hevc' });
+  if (!webkitOnly && sources.webm && video.canPlayType('video/webm; codecs="vp09.00.10.08"'))
+    list.push({ src: sources.webm, kind: 'webm' });
+  if (sources.mp4) list.push({ src: sources.mp4, kind: 'mp4', fallback: true });
+  // Last resort, so a block with a single file still plays somewhere
+  if (!list.length) {
+    if (sources.webm) list.push({ src: sources.webm, kind: 'webm' });
+    if (sources.hevc) list.push({ src: sources.hevc, kind: 'hevc' });
+  }
+  return list;
+}
+
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+class VideoBlock {
+  constructor(root) {
+    this.root   = root;
+    this.stage  = root.querySelector('.cs-video__stage');
+    this.video  = root.querySelector('video');
+    if (!this.video || root.__videoBlock) return;
+    root.__videoBlock = this;
+
+    const d = this.video.dataset;
+    this.sources  = { webm: d.srcWebm, hevc: d.srcHevc, mp4: d.srcMp4 };
+    this.autoplay = d.autoplay !== 'false';
+    this.candidates = videoCandidates(this.sources, this.video);
+    this.loaded = false;
+    this.inView = false;
+    this.userPaused = false;     // reader pressed pause: stay paused
+    this.toggles = root.querySelectorAll('[data-video-toggle]');
+    this.fsBtn   = root.querySelector('[data-video-fullscreen]');
+
+    this.video.muted = true;     // also as a property: required for autoplay
+    this.video.defaultMuted = true;
+    root.classList.add('is-paused');
+    this.bind();
+    this.renderButtons();
+    this.observe();
+  }
+
+  bind() {
+    const v = this.video;
+    this.toggles.forEach(b => b.addEventListener('click', () => this.toggle()));
+    v.addEventListener('click', () => this.toggle());
+    v.addEventListener('play',  () => this.renderButtons());
+    v.addEventListener('pause', () => this.renderButtons());
+    v.addEventListener('ended', () => this.renderButtons());
+    v.addEventListener('error', () => this.next());
+
+    if (this.fsBtn) {
+      const canFs = this.stage.requestFullscreen || this.stage.webkitRequestFullscreen || v.webkitEnterFullscreen;
+      if (!canFs) this.fsBtn.remove();
+      else this.fsBtn.addEventListener('click', () => this.fullscreen());
+      document.addEventListener('fullscreenchange', () => this.renderButtons());
+      document.addEventListener('webkitfullscreenchange', () => this.renderButtons());
+    }
+
+    reducedMotion.addEventListener?.('change', () => {
+      if (reducedMotion.matches && !this.video.paused && !this.userStarted) this.video.pause();
+    });
+  }
+
+  // Lazy load + visibility-driven autoplay
+  observe() {
+    if (!('IntersectionObserver' in window)) { this.load(); return; }
+    this.nearObs = new IntersectionObserver(entries => {
+      if (entries.some(e => e.isIntersecting)) { this.load(); this.nearObs.disconnect(); }
+    }, { rootMargin: '100% 0px' });
+    this.nearObs.observe(this.root);
+
+    // "Well in view": 60% of the frame, or of the screen for a frame taller than it
+    this.viewObs = new IntersectionObserver(entries => {
+      const e = entries[entries.length - 1];
+      const box = e.boundingClientRect.height || 1;
+      const visible = e.intersectionRect.height / Math.min(box, window.innerHeight);
+      if (visible >= 0.6 && !this.inView) { this.inView = true; this.onEnter(); }
+      else if (visible < 0.25 && this.inView) { this.inView = false; this.onLeave(); }
+    }, { threshold: [0, 0.1, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1] });
+    this.viewObs.observe(this.stage);
+  }
+
+  load() {
+    if (this.loaded) return;
+    this.loaded = true;
+    this.next();
+  }
+
+  // Use the next candidate source (first call: the preferred one)
+  next() {
+    const c = this.candidates.shift();
+    if (!c) { this.root.classList.add('is-error'); return; }
+    this.current = c;
+    this.root.classList.toggle('cs-video--fallback', !!c.fallback);
+    this.root.dataset.videoKind = c.kind;
+    this.video.preload = 'auto';
+    this.video.src = c.src;
+    this.video.load();
+    if (this.inView) this.onEnter();
+  }
+
+  onEnter() {
+    if (this.userPaused) return;
+    if ((this.autoplay && !reducedMotion.matches) || this.userStarted) this.play();
+  }
+
+  onLeave() {
+    if (!this.video.paused) { this.video.pause(); }
+  }
+
+  play() {
+    this.load();
+    const p = this.video.play();
+    if (p && p.catch) p.catch(() => this.renderButtons()); // autoplay refused: stay on poster + play button
+  }
+
+  toggle() {
+    if (this.video.paused || this.video.ended) {
+      this.userPaused = false;
+      this.userStarted = true;
+      this.play();
+    } else {
+      this.userPaused = true;
+      this.video.pause();
+    }
+  }
+
+  fullscreen() {
+    const doc = document;
+    if (doc.fullscreenElement || doc.webkitFullscreenElement) {
+      (doc.exitFullscreen || doc.webkitExitFullscreen).call(doc);
+      return;
+    }
+    if (this.stage.requestFullscreen) this.stage.requestFullscreen();
+    else if (this.stage.webkitRequestFullscreen) this.stage.webkitRequestFullscreen();
+    else if (this.video.webkitEnterFullscreen) { this.play(); this.video.webkitEnterFullscreen(); } // iPhone
+  }
+
+  renderButtons() {
+    const playing = !this.video.paused && !this.video.ended;
+    this.root.classList.toggle('is-paused', !playing);
+    this.toggles.forEach(b => {
+      if (b.classList.contains('cs-video__play')) { b.innerHTML = VIDEO_ICONS.playLarge; return; }
+      b.innerHTML = playing ? VIDEO_ICONS.pause : VIDEO_ICONS.play;
+      b.setAttribute('aria-label', playing ? 'Pause video' : 'Play video');
+    });
+    if (this.fsBtn) {
+      const fs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      this.fsBtn.innerHTML = fs ? VIDEO_ICONS.exitFullscreen : VIDEO_ICONS.fullscreen;
+      this.fsBtn.setAttribute('aria-label', fs ? 'Exit fullscreen' : 'View video fullscreen');
+    }
+  }
+}
+
+function initVideos(scope) {
+  (scope || document).querySelectorAll('[data-video-block]').forEach(el => new VideoBlock(el));
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   window.__lightbox = new Lightbox();
   initProjectCards();
@@ -318,3 +504,6 @@ function initContactDrawer() {
 window._Lightbox  = Lightbox;
 window._Carousel  = Carousel;
 window._initToc   = initToc;
+window._initVideos = initVideos;
+window._VideoBlock = VideoBlock;
+window._videoCandidates = videoCandidates;

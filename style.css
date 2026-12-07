@@ -1345,6 +1345,189 @@ footer {
   gap: 0.5rem;
 }
 
+/* ============================================
+   Video block (Renderer.video + VideoBlock in main.js)
+   The video has a transparent background; this container supplies it.
+   All appearance values arrive as CSS variables from the block's data:
+   --video-bg, --video-fallback-bg, --video-px, --video-py,
+   --video-scale, --video-radius, --video-ratio.
+   ============================================ */
+.cs-video {
+  margin-block: var(--space-6);
+}
+
+/* Same widths as the carousel: Standard 680 (the prose column), Big 800,
+   centred on the prose column's midpoint. */
+.cs-prose .cs-video:not(.cs-video--big) {
+  width: 680px;
+  margin-inline: calc((100% - 680px) / 2);
+}
+
+.cs-video--big {
+  width: 800px;
+  margin-inline: calc((100% - 800px) / 2);
+}
+
+.cs-prose .cs-video__heading {
+  font-size: var(--size-xl);
+  margin-top: 0;
+  margin-bottom: var(--space-1);
+}
+
+.cs-prose .cs-video__desc {
+  margin-bottom: var(--space-3);
+}
+
+.cs-video__stage {
+  position: relative;
+  background: var(--video-bg, var(--color-surface));
+  border-radius: var(--video-radius, var(--radius-lg));
+  padding: var(--video-py, var(--space-5)) var(--video-px, var(--space-5));
+  overflow: hidden;
+  isolation: isolate;
+  transition: background-color var(--transition-base);
+}
+
+/* Browsers without alpha video play the flattened MP4, which was rendered
+   on --video-fallback-bg: the container takes that colour so no seam shows. */
+.cs-video--fallback .cs-video__stage { background: var(--video-fallback-bg); }
+
+/* The frame reserves the video's exact aspect ratio before anything loads
+   (no layout shift). With "fit to screen" it also never grows taller than
+   the viewport; the transparent video is then contained inside it, so the
+   extra width simply shows the container colour. */
+.cs-video__frame {
+  position: relative;
+  aspect-ratio: var(--video-ratio, 16 / 9);
+  width: 100%;
+}
+
+.cs-video--fit .cs-video__frame {
+  max-height: calc(100svh - var(--nav-height) - 2 * var(--video-py, 0px) - var(--space-4));
+  min-height: 240px;
+}
+
+.cs-video__media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: transparent;
+  transform: scale(var(--video-scale, 1));
+  transform-origin: center;
+}
+
+/* Controls: a quiet pill bottom-right, shown on hover / keyboard focus /
+   while paused; always shown on touch screens. */
+.cs-video__controls {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  z-index: 2;
+  display: flex;
+  gap: 0.375rem;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity var(--transition-fast), transform var(--transition-fast);
+}
+
+.cs-video__stage:hover .cs-video__controls,
+.cs-video__stage:focus-within .cs-video__controls,
+.cs-video.is-paused .cs-video__controls {
+  opacity: 1;
+  transform: none;
+}
+
+@media (hover: none) {
+  .cs-video__controls { opacity: 1; transform: none; }
+}
+
+.cs-video__btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid rgba(26, 25, 22, 0.08);
+  background: rgba(255, 255, 255, 0.88);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: var(--color-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color var(--transition-fast), border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.cs-video__btn:hover { color: var(--color-accent); border-color: var(--color-accent); background: #fff; }
+
+.cs-video__btn:focus-visible,
+.cs-video__play:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.cs-video__btn svg { display: block; }
+
+/* Large centred play button, only while paused (e.g. autoplay off, reduced
+   motion, or paused by the reader). It mirrors the corner button, which
+   stays the accessible control. */
+.cs-video__play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  width: 72px;
+  height: 72px;
+  margin: -36px 0 0 -36px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 24px rgba(26, 25, 22, 0.14);
+  color: var(--color-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.92);
+  transition: opacity var(--transition-fast), transform var(--transition-fast);
+}
+
+.cs-video.is-paused .cs-video__play {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+
+.cs-video__play:hover { color: var(--color-accent); }
+
+/* Fullscreen: the container (with its colour) fills the screen. */
+.cs-video__stage:fullscreen {
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cs-video__stage:fullscreen .cs-video__frame {
+  max-height: 100%;
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+}
+
+.cs-video--transparent .cs-video__stage:fullscreen { background: var(--color-bg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-video__stage,
+  .cs-video__controls,
+  .cs-video__play { transition: none; }
+}
+
 /* Image grid inside case study */
 .cs-image-grid {
   display: grid;
@@ -1672,6 +1855,16 @@ footer {
     --space-7: 4rem;
   }
 
+  /* Video block: half the configured padding on phones, so the product
+     keeps most of the width */
+  .cs-video__stage {
+    padding: calc(var(--video-py, 0px) / 2) calc(var(--video-px, 0px) / 2);
+  }
+
+  .cs-video--fit .cs-video__frame {
+    max-height: calc(100svh - var(--nav-height) - var(--video-py, 0px) - var(--space-4));
+  }
+
   .work-grid {
     grid-template-columns: 1fr;
   }
@@ -1733,6 +1926,13 @@ footer {
   .cs-hero-image img {
     width: 100%;
     height: auto;
+    margin-inline: 0;
+  }
+
+  /* Video block: full column width on narrow screens */
+  .cs-prose .cs-video:not(.cs-video--big),
+  .cs-video--big {
+    width: 100%;
     margin-inline: 0;
   }
 

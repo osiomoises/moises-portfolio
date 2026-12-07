@@ -330,6 +330,92 @@ ${panels}
 </div>`;
   },
 
+  /* ── Video block ─────────────────────────────────────────────────────────
+     A product walkthrough on an editable container. The video file carries
+     no background of its own (alpha WebM / HEVC), so the colour, padding,
+     scale and corner radius below restyle it without rendering it again.
+     Every appearance value becomes a CSS variable on the figure, so the
+     editor's live preview can change them in place.
+     main.js (VideoBlock) picks the source the browser can show with alpha,
+     loads it only near the viewport, and runs autoplay / controls. */
+  VIDEO_DEFAULTS: {
+    appearance: { background: '#F2F0EC', transparent: false, paddingX: 48, paddingY: 48, scale: 100, radius: 16, size: 'standard', fitScreen: true },
+    playback:   { autoplay: true, loop: true, controls: true, fullscreen: true },
+  },
+
+  // Normalised settings: defaults filled in, numbers clamped, colours checked.
+  videoSettings(b) {
+    const D = Renderer.VIDEO_DEFAULTS;
+    const a = Object.assign({}, D.appearance, b.appearance || {});
+    const p = Object.assign({}, D.playback, b.playback || {});
+    const hex = v => (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v || '') ? v : null);
+    const num = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+    return {
+      background: hex(a.background) || D.appearance.background,
+      transparent: !!a.transparent,
+      paddingX: num(a.paddingX, 0, 200, D.appearance.paddingX),
+      paddingY: num(a.paddingY, 0, 200, D.appearance.paddingY),
+      scale:    num(a.scale, 50, 150, 100),
+      radius:   num(a.radius, 0, 64, D.appearance.radius),
+      size:     ['standard', 'big'].includes(a.size) ? a.size : 'standard',
+      fitScreen: a.fitScreen !== false,
+      fallbackBackground: hex(b.fallbackBackground) || hex(a.background) || D.appearance.background,
+      autoplay: p.autoplay !== false,
+      loop: p.loop !== false,
+      controls: p.controls !== false,
+      fullscreen: p.fullscreen !== false,
+      ratio: (+b.width > 0 && +b.height > 0) ? `${+b.width} / ${+b.height}` : '16 / 9',
+    };
+  },
+
+  // CSS variables for the container; shared with the editor's live preview.
+  videoStyle(s) {
+    return [
+      `--video-bg: ${s.transparent ? 'transparent' : s.background}`,
+      `--video-fallback-bg: ${s.fallbackBackground}`,
+      `--video-px: ${s.paddingX}px`,
+      `--video-py: ${s.paddingY}px`,
+      `--video-scale: ${s.scale / 100}`,
+      `--video-radius: ${s.radius}px`,
+      `--video-ratio: ${s.ratio}`,
+    ].join('; ');
+  },
+
+  videoClass(s) {
+    return 'cs-video'
+      + (s.size === 'big' ? ' cs-video--big' : '')
+      + (s.transparent ? ' cs-video--transparent' : '')
+      + (s.fitScreen ? ' cs-video--fit' : '');
+  },
+
+  video(b) {
+    const src = b.sources || {};
+    if (!src.webm && !src.hevc && !src.mp4) return '';
+    const s = Renderer.videoSettings(b);
+    const label = b.label || b.heading || 'Product walkthrough video';
+    const data = [
+      src.webm ? ` data-src-webm="${esc(src.webm)}"` : '',
+      src.hevc ? ` data-src-hevc="${esc(src.hevc)}"` : '',
+      src.mp4  ? ` data-src-mp4="${esc(src.mp4)}"`   : '',
+      ` data-autoplay="${s.autoplay}" data-loop="${s.loop}"`,
+    ].join('');
+    const controls = s.controls ? `<div class="cs-video__controls">
+      <button type="button" class="cs-video__btn" data-video-toggle aria-label="Play video"></button>
+      ${s.fullscreen ? `<button type="button" class="cs-video__btn" data-video-fullscreen aria-label="View video fullscreen"></button>` : ''}
+    </div>
+    <button type="button" class="cs-video__play" data-video-toggle aria-hidden="true" tabindex="-1"></button>` : '';
+    return `<figure class="${Renderer.videoClass(s)}" style="${Renderer.videoStyle(s)}" data-video-block>
+  ${b.heading ? `<h3 class="cs-video__heading">${esc(b.heading)}</h3>` : ''}
+  ${b.description ? `<p class="cs-video__desc">${esc(b.description)}</p>` : ''}
+  <div class="cs-video__stage">
+    <div class="cs-video__frame">
+      <video class="cs-video__media" muted playsinline webkit-playsinline disablepictureinpicture preload="none"${s.loop ? ' loop' : ''}${b.poster ? ` poster="${esc(b.poster)}"` : ''} aria-label="${esc(label)}"${data}></video>
+    </div>
+    ${controls}
+  </div>
+</figure>`;
+  },
+
   block(b) {
     switch (b.type) {
       case 'paragraph':
@@ -375,6 +461,9 @@ ${panels}
       case 'keyInsightsTable':
         return Renderer.keyInsightsTable(b);
 
+      case 'video':
+        return Renderer.video(b);
+
       default:
         return '';
     }
@@ -392,6 +481,7 @@ ${panels}
     return (items || []).map(item => {
       if (item.type === 'section')  return Renderer.section(item);
       if (item.type === 'carousel') return Renderer.carousel(item);
+      if (item.type === 'video')    return Renderer.video(item);
       return '';
     }).join('\n');
   },

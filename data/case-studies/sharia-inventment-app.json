@@ -126,6 +126,37 @@
       ]
     },
     {
+      "type": "video",
+      "heading": "The experience in action",
+      "description": "A guided journey from investment strategy to a personalised financial goal.",
+      "label": "Walkthrough of the Numu app: from the investor profile and portfolio strategy to creating a Holidays savings goal.",
+      "sources": {
+        "webm": "assets/videos/numu-walkthrough.webm",
+        "hevc": "assets/videos/numu-walkthrough.hevc.mov",
+        "mp4": "assets/videos/numu-walkthrough.mp4"
+      },
+      "fallbackBackground": "#DCCBE3",
+      "poster": "assets/videos/numu-walkthrough-poster.webp",
+      "width": 1080,
+      "height": 1350,
+      "appearance": {
+        "background": "#DCCBE3",
+        "transparent": false,
+        "paddingX": 32,
+        "paddingY": 0,
+        "scale": 100,
+        "radius": 16,
+        "size": "standard",
+        "fitScreen": true
+      },
+      "playback": {
+        "autoplay": true,
+        "loop": true,
+        "controls": true,
+        "fullscreen": true
+      }
+    },
+    {
       "type": "section",
       "id": "section-02",
       "tocLabel": "Users & Problem",

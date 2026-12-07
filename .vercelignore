@@ -1,0 +1,8 @@
+# Not part of the website: keep deployments small.
+# Video production (Remotion source, renders and masters). The website's
+# video files are in assets/videos/.
+walkthroughs/
+# Local tooling
+tests/
+playwright.config.js
+serve.js

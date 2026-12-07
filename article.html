@@ -244,6 +244,7 @@
       /* Re-init interactive components now that DOM is populated */
       window.__lightbox = new window._Lightbox();
       document.querySelectorAll('.cs-carousel').forEach(el => new window._Carousel(el));
+      window._initVideos();
     });
   </script>
 </body>
