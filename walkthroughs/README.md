@@ -19,8 +19,9 @@ walkthroughs/
 │   │   └── variants.tsx       transparent-background variants (see below)
 │   └── walkthroughs/
 │       ├── numu/              the Numu composition, timeline and theme
-│       └── tui/               TUI Travel Money (same structure)
-├── public/numu/, public/tui/  3x Figma exports of the screens (read-only source)
+│       ├── tui/               TUI Travel Money (same structure)
+│       └── nobo/              Nobo Finance (same structure)
+├── public/numu, tui, nobo/   3x Figma exports of the screens (read-only source)
 ├── scripts/
 │   ├── render-web.mjs         renders all website files for one walkthrough
 │   ├── hevc-alpha.swift       HEVC-with-alpha encoder used by render-web (macOS)
@@ -124,6 +125,56 @@ total converts EUR at the app's rate and assumes 1 GBP = 1.27 USD and
 page dots for its four cards (the design has five). The "MNX" label in the
 home history is never on screen, so it needed no fix.
 
+## Nobo Finance
+
+Composition `nobo` (`src/walkthroughs/nobo/`), 1440 × 1800, 60 fps, 42.1 s.
+Source: Figma file "Mockups Jul 2026" (`XXBfjOsG7bTiAnQDAlofvJ`), section
+"Sending cryto to a friend" (`392:10144`), 12 screens exported at 3x into
+`public/nobo/` (the Figma file is never edited). The two composite frames are
+exported as parts so the overlay animates over its base: the permission
+dialogue `392:10029` over `392:10065` (identical to `392:9949`), and the PIN
+drawer `391:11598` over `391:11596` (identical to the review `391:11600`).
+The 375 × 1592 dashboards scroll in the 375 × 812 viewport with the header
+(116 pt) and bottom navigation (106 pt) pinned. Review cut:
+`npm run render:nobo` → `out/nobo-v1.mp4`; website files:
+`npm run render:nobo:web`; local preview: `out/nobo-preview.html`.
+
+Dark UI notes: the stage and `ScreenView` take an optional screen colour
+(`screenBackground`, `background`; default `#fff`, so Numu and TUI render
+byte-identical frames), and Nobo passes `#000002`. Figma exports the drawer
+and the dialogue with their top corners anti-aliased against white, so those
+corners are drawn in code in the overlay's colour. Button presses use the
+design's own "pressing" variant (`#3d5a80`); disabled buttons its "disabled"
+variant (white 15 %, grey label); PIN fields start empty (the drawer is only
+designed filled) and fill as each key is pressed.
+
+Financial consistency: the crypto dashboard (shown first and last) and the
+review are the source of truth; the other screens follow them, using only the
+review's rate (£0.79 per USDC) and fee (constants in
+`src/walkthroughs/nobo/timeline.ts`):
+
+| Where                              | Design            | Video                                   |
+| ---------------------------------- | ----------------- | --------------------------------------- |
+| Select asset: USDT available       | £2,500.00         | £2,800.00 (its wallet card)             |
+| Select asset: USDC available       | £10,250.24        | £2,450.00 (its wallet card)             |
+| Select asset: DAI available        | £1,750.00         | £2,100.00 (its wallet card)             |
+| Select asset: ADA available        | £2,500.00         | £8,400.00 (so the four add up to the £15,750.00 total) |
+| Send crypto: available             | £10,000.00        | £2,450.00                               |
+| Send crypto: £100.00 in USDC       | ~126.45 USDC      | ~126.58 USDC (£100 ÷ £0.79)             |
+| Review: USDC 126.58, £99.28 + £0.72 fee = £100.00 | as designed | unchanged                  |
+| Success: "You sent USDC 126.58"    | as designed       | unchanged                               |
+| Dashboard after: total crypto      | £15,750.00        | £15,650.00                              |
+| Dashboard after: USDC wallet       | £2,450.00         | £2,350.00                               |
+| History                            | (none)            | + Send, USD Coin (USDC), -£100.00 (top of Tuesday) |
+
+While typing, the amount keeps two decimals (£0.00, £1.00, £10.00, £100.00)
+and the USDC line follows at the same rate (~0.00, ~1.27, ~12.66, ~126.58).
+Not changed, and open for review: the monthly return lines (£1,250.24 / +7.94 %,
+the wallet cards' +£320.50 / +4.76 %, +£270.30 / +5.24 %) do not follow from
+the balances, and a transfer is not a return, so they stay as designed; the
+recipient's label reads "Add new recipient" throughout (391:11583 says "Add
+new contact"), since the two frames are one continuous screen.
+
 ## Masters
 
 Kept locally in `out/` (git-ignored; GitHub rejects files over 100 MB):
@@ -137,6 +188,7 @@ Kept locally in `out/` (git-ignored; GitHub rejects files over 100 MB):
 - v4: card side strokes restored (the export draws them just outside the 343 pt box), more time on amount entry and less on Review, and the flow ends back on the overview with both wallets updated. `previous/v3/` keeps the v3 website files.
 - v3: carousel cards share the GBP card frame (the export puts the overflowing cards on Figma's dark canvas), the inserted history row spans the full width so the list borders stay unbroken, and the camera is cut to three held moves (cards; amount entry through Review; EUR balance and new row).
 - `tui-alpha-master.webm` – TUI transparent master, 1440 × 1800, 60 fps.
+- `nobo-v1.mp4` – Nobo review cut (`npm run render:nobo`); `nobo-alpha-master.webm` – its transparent master. Later versions keep earlier website files in `previous/nobo-vN/`.
 - ProRes 4444 alpha master on demand (several GB):
   `node scripts/render-web.mjs numu --prores`.
 

@@ -21,8 +21,10 @@ export const Stage: React.FC<{
   background: string;
   camera: CameraKey[];
   radius?: number;
+  /** Colour under the screen exports, inside the rounded screen (dark UIs pass their own). */
+  screenBackground?: string;
   children: React.ReactNode;
-}> = ({ t, width, height, scale, background, camera, radius = 40, children }) => {
+}> = ({ t, width, height, scale, background, camera, radius = 40, screenBackground = "#fff", children }) => {
   const zoom = keyframes(t, camera.map((k) => ({ t: k.t, v: k.zoom })), ease.camera);
   const fx = keyframes(t, camera.map((k) => ({ t: k.t, v: k.fx })), ease.camera);
   const fy = keyframes(t, camera.map((k) => ({ t: k.t, v: k.fy })), ease.camera);
@@ -57,7 +59,7 @@ export const Stage: React.FC<{
               inset: 0,
               borderRadius: radius,
               overflow: "hidden",
-              background: "#fff",
+              background: screenBackground,
               boxShadow: "0 12px 36px rgba(26,25,22,0.10), 0 2px 8px rgba(26,25,22,0.06), 0 0 0 0.5px rgba(26,25,22,0.08)",
               // keeps the rounded clip crisp while children transform
               isolation: "isolate",

@@ -86,11 +86,13 @@ export const ScreenView: React.FC<{
   content?: React.ReactNode;
   header?: React.ReactNode;
   footer?: React.ReactNode;
-}> = ({ def, scroll = 0, content, header, footer }) => {
+  /** Colour behind the export (dark UIs pass their own). */
+  background?: string;
+}> = ({ def, scroll = 0, content, header, footer, background = "#fff" }) => {
   const hTop = def.header ?? 0;
   const hBot = def.footer ?? 0;
   return (
-    <div style={{ position: "absolute", left: 0, top: 0, width: VIEW_W, height: VIEW_H, overflow: "hidden", background: "#fff" }}>
+    <div style={{ position: "absolute", left: 0, top: 0, width: VIEW_W, height: VIEW_H, overflow: "hidden", background }}>
       <div style={{ position: "absolute", left: 0, top: hTop, width: VIEW_W, height: VIEW_H - hTop - hBot, overflow: "hidden" }}>
         <div style={{ position: "absolute", left: 0, top: -hTop - scroll, width: def.w, height: def.h }}>
           <ScreenImg def={def} />
