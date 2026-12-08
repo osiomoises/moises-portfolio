@@ -88,6 +88,37 @@
       ]
     },
     {
+      "type": "video",
+      "heading": "The experience in action",
+      "description": "Lending and everyday banking in one app: repaying half a loan with a newly added debit card, confirming with a passcode, and seeing the loan balance and activity update straight away.",
+      "label": "Walkthrough of the Ondal app: opening the GBP balance, the loan, repaying 50 % (256 to 128 GBP), adding a new debit card, entering the security passcode, the repayment success message, the loan updating to 128 GBP and the repayment appearing in Activity on Home.",
+      "sources": {
+        "webm": "assets/videos/ondal-walkthrough.webm",
+        "hevc": "assets/videos/ondal-walkthrough.hevc.mov",
+        "mp4": "assets/videos/ondal-walkthrough.mp4"
+      },
+      "fallbackBackground": "#E9D49B",
+      "poster": "assets/videos/ondal-walkthrough-poster.webp",
+      "width": 1080,
+      "height": 1350,
+      "appearance": {
+        "background": "#E9D49B",
+        "transparent": false,
+        "paddingX": 32,
+        "paddingY": 0,
+        "scale": 100,
+        "radius": 16,
+        "size": "standard",
+        "fitScreen": true
+      },
+      "playback": {
+        "autoplay": true,
+        "loop": true,
+        "controls": true,
+        "fullscreen": true
+      }
+    },
+    {
       "type": "section",
       "id": "section-02",
       "tocLabel": "Users & Problem",
