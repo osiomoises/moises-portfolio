@@ -43,7 +43,7 @@ export const SCREENS = {
 /** The two coin logos of the "Confirm conversion" header (vector exports of its Coin Logo instances). */
 export const COIN_SVG = { usdc: "nobo/coin-usdc.svg", btc: "nobo/coin-btc.svg" };
 
-export const END = 56.2; // seconds
+export const END = 57.0; // seconds
 export const DURATION = END;
 export const FPS = 60;
 
@@ -90,70 +90,70 @@ export const T = {
   keys: [13.6, 14.05, 14.5],
   nextPress: 15.3,
   push89: [15.55, 16.1],
-  // 09 Review (2.3 s, no camera movement)
-  reviewConfirmPress: 18.4,
+  // 09 Review (1.6 s, no camera movement)
+  reviewConfirmPress: 17.7,
   // 10 Security PIN
-  pinUp: [18.65, 19.05],
-  pinKeys: [19.45, 19.75, 20.05, 20.35],
-  pinNextPress: 20.9,
+  pinUp: [17.95, 18.35],
+  pinKeys: [18.75, 19.05, 19.35, 19.65],
+  pinNextPress: 20.2,
   // 11 Transaction successful
-  greenIn: [21.15, 21.5],
-  successUp: [21.45, 21.9],
-  iconPop: [21.8, 22.25],
-  successOkPress: 23.2,
-  successDown: [23.45, 23.85],
-  greenOut: [23.75, 24.15],
+  greenIn: [20.45, 20.8],
+  successUp: [20.75, 21.2],
+  iconPop: [21.1, 21.55],
+  successOkPress: 22.5,
+  successDown: [22.75, 23.15],
+  greenOut: [23.05, 23.45],
   // 12 Back on the crypto dashboard
-  balanceCount: [24.3, 25.0], // total crypto, at the top
-  scrollDown: [25.2, 26.1], // to wallets + history, Convert still in view
-  usdcCount: [26.2, 26.9], // the USDC wallet card
-  insertRow: [26.35, 26.9], // the send arrives at the top of today's history
+  balanceCount: [23.6, 24.3], // total crypto, at the top
+  scrollDown: [24.5, 25.4], // to wallets + history, Convert still in view
+  usdcCount: [25.5, 26.2], // the USDC wallet card
+  insertRow: [25.65, 26.2], // the send arrives at the top of today's history
 } as const;
 
 export const C = {
-  // 13 Convert, from the same dashboard position
-  convertPress: 27.9,
-  sheetUp: [28.15, 28.65],
+  // 13 After 3 s of the settled dashboard (no camera move or scroll), Convert
+  convertPress: 29.45,
+  sheetUp: [29.7, 30.2],
   // 14 Convert from
-  usdcPress: 29.3,
-  fromConfirmPress: 30.05,
-  pushTo: [30.3, 30.75],
+  usdcPress: 30.85,
+  fromConfirmPress: 31.6,
+  pushTo: [31.85, 32.3],
   // 15-16 Convert to: fiat tab, then the Crypto tab
-  cryptoChipPress: 31.5,
-  chipSwitch: [31.75, 32.1],
+  cryptoChipPress: 33.05,
+  chipSwitch: [33.3, 33.65],
   // 17 Bitcoin selected
-  btcPress: 32.6,
-  toConfirmPress: 33.35,
-  pushAmount: [33.6, 34.1],
+  btcPress: 34.15,
+  toConfirmPress: 34.9,
+  pushAmount: [35.15, 35.65],
   // 18 Amount entry
-  keys: [34.75, 35.2, 35.65],
-  nextPress: 36.45,
-  pushReview: [36.7, 37.25],
-  // 19 Confirm conversion (about 2.5 s); the two coins slide together
-  iconsIn: [36.95, 37.7],
-  reviewConfirmPress: 39.7,
+  keys: [36.3, 36.75, 37.2],
+  nextPress: 38,
+  pushReview: [38.25, 38.8],
+  // 19 Confirm conversion (1.7 s); the two coins slide together
+  iconsIn: [38.5, 39.25],
+  reviewConfirmPress: 40.5,
   // 20 Security PIN
-  pinUp: [39.95, 40.35],
-  pinKeys: [40.75, 41.05, 41.35, 41.65],
-  pinNextPress: 42.2,
+  pinUp: [40.75, 41.15],
+  pinKeys: [41.55, 41.85, 42.15, 42.45],
+  pinNextPress: 43,
   // 21 Convert successful
-  greenIn: [42.45, 42.8],
-  successUp: [42.75, 43.2],
-  iconPop: [43.1, 43.55],
-  successOkPress: 44.4,
-  successDown: [44.65, 45.05],
-  greenOut: [44.95, 45.35], // reveals the Bitcoin screen
+  greenIn: [43.25, 43.6],
+  successUp: [43.55, 44],
+  iconPop: [43.9, 44.35],
+  successOkPress: 45.2,
+  successDown: [45.45, 45.85],
+  greenOut: [45.75, 46.15], // reveals the Bitcoin screen
   // 22 Bitcoin asset screen
-  coinChart: [45.4, 46.4],
-  backPress: 47.0,
-  popBack: [47.25, 47.7],
+  coinChart: [46.2, 47.2],
+  backPress: 47.8,
+  popBack: [48.05, 48.5],
   // 23 Crypto dashboard, where it was left
-  usdcCount: [47.9, 48.5], // USDC wallet, £2,350.00 -> £2,250.00
-  walletInsert: [48.8, 49.4], // the new Bitcoin wallet slides in first
-  nudge: [49.5, 50.2], // a short drag, so both of today's transactions fit
-  insertRow: [50.3, 50.85], // the conversion arrives in today's history
-  scrollUp: [51.7, 52.6],
-  totalCount: [52.5, 53.2],
+  usdcCount: [48.7, 49.3], // USDC wallet, £2,350.00 -> £2,250.00
+  walletInsert: [49.6, 50.2], // the new Bitcoin wallet slides in first
+  nudge: [50.3, 51], // a short drag, so both of today's transactions fit
+  insertRow: [51.1, 51.65], // the conversion arrives in today's history
+  scrollUp: [52.5, 53.4],
+  totalCount: [53.3, 54],
   // then a 3 s hold on the final screen
 } as const;
 
@@ -288,11 +288,11 @@ export const CAMERA: CameraKey[] = [
   Ck(4.2, 1, 187.5, 406),
   Ck(12.9, 1, 187.5, 440),
   Ck(13.5, 1.2, 187.5, 440), // amount entry; one framing carries on through the review
-  Ck(18.5, 1.2, 187.5, 440),
-  Ck(19.2, 1, 187.5, 406), // out as the PIN drawer rises
-  Ck(34.0, 1, 187.5, 440),
-  Ck(34.6, 1.2, 187.5, 440), // the conversion's amount entry and review, same framing
-  Ck(39.8, 1.2, 187.5, 440),
-  Ck(40.5, 1, 187.5, 406),
+  Ck(17.8, 1.2, 187.5, 440),
+  Ck(18.5, 1, 187.5, 406), // out as the PIN drawer rises
+  Ck(35.55, 1, 187.5, 440),
+  Ck(36.15, 1.2, 187.5, 440), // the conversion's amount entry and review, same framing
+  Ck(40.6, 1.2, 187.5, 440),
+  Ck(41.3, 1, 187.5, 406),
   Ck(END, 1, 187.5, 406),
 ];

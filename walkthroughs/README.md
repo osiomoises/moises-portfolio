@@ -129,8 +129,8 @@ home history is never on screen, so it needed no fix.
 
 ## Nobo Finance
 
-Composition `nobo` (`src/walkthroughs/nobo/`), 1440 × 1800, 60 fps, 56.2 s:
-sending crypto to a friend, then converting crypto (v2; v1 was the send
+Composition `nobo` (`src/walkthroughs/nobo/`), 1440 × 1800, 60 fps, 57.0 s:
+sending crypto to a friend, then converting crypto (v3; v2, 56.2 s, is kept in `out/previous/nobo-v2/`; v1 was the send
 alone, 42.1 s, kept with its website files in `out/previous/nobo-v1/`).
 Source: Figma file "Mockups Jul 2026" (`XXBfjOsG7bTiAnQDAlofvJ`), section
 "Sending cryto to a friend" (`392:10144`): its 12 send screens (`s01`–`s12`)
@@ -144,7 +144,7 @@ dialogue `392:10029` over `392:10065` (identical to `392:9949`), and the PIN
 drawer `391:11598` over `391:11596` (identical to the review `391:11600`).
 The 375 × 1592 dashboards scroll in the 375 × 812 viewport with the header
 (116 pt) and bottom navigation (106 pt) pinned. Review cut:
-`npm run render:nobo` → `out/nobo-v2.mp4`; website files:
+`npm run render:nobo` → `out/nobo-v3.mp4`; website files:
 `npm run render:nobo:web` (add `--out-dir <dir>` to render a version for
 review without touching `assets/videos`); local preview:
 `out/nobo-preview.html` (switches between v2 and v1).
@@ -397,7 +397,7 @@ Kept locally in `out/` (git-ignored; GitHub rejects files over 100 MB):
 - v4: card side strokes restored (the export draws them just outside the 343 pt box), more time on amount entry and less on Review, and the flow ends back on the overview with both wallets updated. `previous/v3/` keeps the v3 website files.
 - v3: carousel cards share the GBP card frame (the export puts the overflowing cards on Figma's dark canvas), the inserted history row spans the full width so the list borders stay unbroken, and the camera is cut to three held moves (cards; amount entry through Review; EUR balance and new row).
 - `tui-alpha-master.webm` – TUI transparent master, 1440 × 1800, 60 fps.
-- `nobo-v2.mp4` – Nobo review cut, send + convert (`npm run render:nobo`); `nobo-alpha-master.webm` – its transparent master; `nobo-v2-web/` – its website files, for review before they replace `assets/videos`. `nobo-v1.mp4` and `previous/nobo-v1/` – the send-only version (live website files and master).
+- `nobo-v3.mp4` – Nobo review cut, send + convert (`npm run render:nobo`); `nobo-alpha-master.webm` – its transparent master; `nobo-v3-web/` – its website files, for review before they replace `assets/videos`. `previous/nobo-v2/` – v2 (website files, master, review cut); `nobo-v1.mp4` and `previous/nobo-v1/` – the send-only version.
 - `salad-v1.mp4`, `salad-v2.mp4`, `salad-v3.mp4` – Salad review cuts (`npm run render:salad` renders v3). v3: My Card entrance animation; `previous/salad-v2/` keeps the v2 website files and alpha master. v2: "10 accounts", seven synced indicator dots, smoother carousel. `previous/salad-v1/` keeps the v1 website file (a WebM cut short when its render was stopped); `salad-alpha-master.webm` – its transparent master. Later versions keep earlier website files in `previous/salad-vN/`.
 - `ondal-v1.mp4`, `ondal-v2.mp4` – Ondal review cuts (`npm run render:ondal` renders v2). v2 (43.9 s): on 50 % the repayment amount crossfades from 256 to 128 GBP with the chip (0.25 s, no intermediate figures) instead of counting down, and the "Repayment successful!" dialogue follows the loading spinner; everything else as v1. `previous/ondal-v1/` keeps the v1 website files and alpha master; `ondal-alpha-master.webm` – the current transparent master. Later versions keep earlier website files in `previous/ondal-vN/`.
 - ProRes 4444 alpha master on demand (several GB):
