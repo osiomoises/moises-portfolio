@@ -21,8 +21,9 @@ walkthroughs/
 │       ├── numu/              the Numu composition, timeline and theme
 │       ├── tui/               TUI Travel Money (same structure)
 │       ├── nobo/              Nobo Finance (same structure)
-│       └── salad/             Salad (same structure)
-├── public/numu, tui, nobo, salad/  3x Figma exports of the screens (read-only source)
+│       ├── salad/             Salad (same structure)
+│       └── ondal/             Ondal (same structure)
+├── public/numu, tui, nobo, salad, ondal/  3x Figma exports of the screens (read-only source)
 ├── scripts/
 │   ├── render-web.mjs         renders all website files for one walkthrough
 │   ├── hevc-alpha.swift       HEVC-with-alpha encoder used by render-web (macOS)
@@ -281,6 +282,74 @@ Open questions (left as designed):
 - The Figma connector into Monzo starts on the Salad card; the video taps the
   Monzo card. Help to improve has no connector; it is reached by its tab.
 
+## Ondal
+
+Composition `ondal` (`src/walkthroughs/ondal/`), 1440 × 1800, 60 fps, 43.9 s.
+Source: Figma file "Mockups Jul 2026" (`XXBfjOsG7bTiAnQDAlofvJ`), section
+"ondal" (`418:46563`), 15 screens exported at 3x into `public/ondal/`, plus the
+success dialogue `421:46731` (exported whole and as its sheet `421:46922`)
+(the Figma file is never edited). The passcode frame `418:44764` is also exported as
+its drawer `418:44558`, which animates over the card list `418:44184`; the
+loading spinner turns in place, cut from `418:44140` (the separate
+`s13-spinner.png` export carries Figma's grey canvas, so it is not used).
+Review cut: `npm run render:ondal` → `out/ondal-v2.mp4`; website files:
+`npm run render:ondal:web`; local preview: `out/ondal-preview.html`.
+
+Flow: Home → Money (My Money opens as an iOS sheet over Home) → GBP Balance
+(the sheet grows into the wallet) → Loans tab → My Loan → Repay (Loan
+repayment sheet, 100 %) → 50 % (the amount crossfades from 256 to 128 GBP
+with the chip selection, 0.25 s, camera still) → Continue → Pick a payment method (the sheet grows
+into the picker) → Debit card → Select a card → Add a debit card → Add card
+details (card number, expiration, CVC fill in groups; Continue turns active)
+→ back to Select a card (the new Monzo ****2456 slides in at the top, selected)
+→ Continue → Security Passcode drawer (20 % dimming, four keys, the dots fill;
+the fourth digit confirms, as designed: no button) → Loading → "Repayment
+successful!" dialogue over My Loan (20 % dimming, the check pops in) → OK →
+My Loan (Total to repay counts 256 → 128 GBP, the instalments follow) → Home tab → the
+repayment arrives at the top of Activity, then a 3 s hold.
+
+Build notes:
+- Entrances: on every push and sheet the content rises in item by item while
+  the screen slides (fade and 10 pt rise, 0.42 s, 0.05–0.07 s apart), drawn
+  with multiply over the surface colour; My Loan's rows rise inside the summary
+  card, whose border never moves. Home at the start is static (it is the poster).
+- Card details: the placeholder rises and shrinks into the field's label, the
+  value is revealed from the completed export (`418:46024`) in groups
+  (5355 / 6098 / 2345 / 2456, 02 / 25, 0 / 1 / 5) with a purple caret.
+- Taps: purple buttons and the Money circle darken in their own shape; rows
+  and tiles get a light dark tint in their own radius; the text button "Add a
+  debit card" fades. Passcode keys use the shared `KeyPress`.
+- Camera: two held zoom-ins (card details while they fill, 1.16; Activity
+  while the row arrives, 1.12, out before the final hold). The 50 %
+  interaction and the balance updates are on the whole phone.
+- The Activity insert uses the list's 72 pt row pitch and redraws the list's
+  side borders over the moving rows, so they stay continuous.
+
+Financial consistency: the designs agree on the core figures (200 GBP borrowed
++ 56 interest = 256 GBP to repay; 50 % = 128 GBP; 128 GBP left), so they are
+kept. Added or changed by the video (constants in `src/walkthroughs/ondal/timeline.ts`):
+
+| Where                         | Design                          | Video                                    |
+| ----------------------------- | ------------------------------- | ---------------------------------------- |
+| Home after (418:46127)        | identical to the first Home     | + Loan repayment, -128.00 GBP, 14:20 • Monzo ****2456, top of Tuesday, Feb 13 (GBP badge) |
+| My Loan after: Instalment 01  | 49.6 GBP                        | 0 GBP (covered by the repayment)         |
+| My Loan after: Instalment 02  | 206.4 GBP                       | 128 GBP (49.6 + 206.4 − 128), only its figure is in view |
+| Passcode dots before each key | (only the filled state exists)  | empty light grey, fill green per key     |
+| My Loan behind the success dialogue (421:46731) | 128 GBP | still 256 GBP; it counts to 128 GBP after OK, so the update is seen |
+
+The GBP Balance (1,250.52) does not change: the repayment is paid with the new
+debit card. `UPDATE_INSTALMENTS` in `timeline.ts` turns the instalment change off.
+
+Open questions (left as designed):
+- Home already lists a "Loan repayment -30.00 EUR" from Eurotrip on Tuesday,
+  Feb 13 that the loan figures do not reflect.
+- The new card expires 02/25, before Instalment 01 is due (08 Jun 2025); the
+  two instalment dates use different formats (08 Jun 2025, 12/06/2025).
+- Interest "56" and APR "1299" have no unit; the repayment screen says "£256"
+  where the rest of the flow says "GBP".
+- The completed card number (5355 …) is shown as a Monzo card with the
+  Monzo logo, as designed.
+
 ## Masters
 
 Kept locally in `out/` (git-ignored; GitHub rejects files over 100 MB):
@@ -296,6 +365,7 @@ Kept locally in `out/` (git-ignored; GitHub rejects files over 100 MB):
 - `tui-alpha-master.webm` – TUI transparent master, 1440 × 1800, 60 fps.
 - `nobo-v1.mp4` – Nobo review cut (`npm run render:nobo`); `nobo-alpha-master.webm` – its transparent master. Later versions keep earlier website files in `previous/nobo-vN/`.
 - `salad-v1.mp4`, `salad-v2.mp4`, `salad-v3.mp4` – Salad review cuts (`npm run render:salad` renders v3). v3: My Card entrance animation; `previous/salad-v2/` keeps the v2 website files and alpha master. v2: "10 accounts", seven synced indicator dots, smoother carousel. `previous/salad-v1/` keeps the v1 website file (a WebM cut short when its render was stopped); `salad-alpha-master.webm` – its transparent master. Later versions keep earlier website files in `previous/salad-vN/`.
+- `ondal-v1.mp4`, `ondal-v2.mp4` – Ondal review cuts (`npm run render:ondal` renders v2). v2 (43.9 s): on 50 % the repayment amount crossfades from 256 to 128 GBP with the chip (0.25 s, no intermediate figures) instead of counting down, and the "Repayment successful!" dialogue follows the loading spinner; everything else as v1. `previous/ondal-v1/` keeps the v1 website files and alpha master; `ondal-alpha-master.webm` – the current transparent master. Later versions keep earlier website files in `previous/ondal-vN/`.
 - ProRes 4444 alpha master on demand (several GB):
   `node scripts/render-web.mjs numu --prores`.
 
