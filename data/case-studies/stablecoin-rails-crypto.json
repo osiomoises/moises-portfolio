@@ -106,7 +106,7 @@
         "hevc": "assets/videos/nobo-walkthrough.hevc.mov",
         "mp4": "assets/videos/nobo-walkthrough.mp4"
       },
-      "fallbackBackground": "#1C1C1E",
+      "fallbackBackground": "#4A4A4A",
       "poster": "assets/videos/nobo-walkthrough-poster.webp",
       "width": 1080,
       "height": 1350,
