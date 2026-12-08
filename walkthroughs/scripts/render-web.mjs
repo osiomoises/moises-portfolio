@@ -19,6 +19,8 @@
 //   --prores             also render a ProRes 4444 alpha master (very large)
 //   --poster-only        only render the poster (videos already done)
 //   --skip <list>        skip some files, e.g. --skip webm,mp4 to redo only HEVC
+//   --out-dir <dir>      write the website files here instead of ../assets/videos
+//                        (to review a new version without touching the live files)
 //
 // Writes to ../assets/videos/:
 //   <slug>.webm          VP9 + alpha      Chrome, Firefox, Edge, Android
@@ -57,7 +59,7 @@ const hevcQ = opt("hevc-q", "0.5");
 const mp4Crf = Number(opt("mp4-crf", 20));
 
 const ROOT = path.resolve(import.meta.dirname, "..");
-const SITE = path.resolve(ROOT, "..", "assets", "videos");
+const SITE = opt("out-dir") ? path.resolve(opt("out-dir")) : path.resolve(ROOT, "..", "assets", "videos");
 const OUT = path.join(ROOT, "out");
 const WORK = fs.mkdtempSync(path.join(os.tmpdir(), `walkthrough-${id}-`));
 fs.mkdirSync(SITE, { recursive: true });

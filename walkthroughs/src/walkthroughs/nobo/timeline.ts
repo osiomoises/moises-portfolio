@@ -2,12 +2,13 @@ import { ScreenDef } from "../../engine/Screen";
 import { CameraKey } from "../../engine/Stage";
 import { Swipe, Tap } from "../../engine/Touch";
 
-// Nobo Finance: sending crypto to a friend.
-// Screens are 3x Figma exports of section 392:10144 ("Sending cryto to a friend")
-// in file "Mockups Jul 2026" (XXBfjOsG7bTiAnQDAlofvJ); the file is never edited.
-// The two composite frames (391:11595 PIN, 392:10064 permission) are exported
-// as their parts, so the drawer and the dialogue animate over their base screen.
-// All coordinates are in points on the 375 x 812 screen.
+// Nobo Finance: sending crypto to a friend, then converting crypto.
+// Screens are 3x Figma exports from file "Mockups Jul 2026" (XXBfjOsG7bTiAnQDAlofvJ),
+// section 392:10144: "Sending cryto to a friend" and its subsection 422:47126
+// ("Converto to Crypto"). The file is never edited.
+// The composite frames (391:11595 and 422:47127 PIN, 392:10064 permission) are
+// exported as their parts, so the drawer and the dialogue animate over their
+// base screen. All coordinates are in points on the 375 x 812 screen.
 
 export const SCREENS = {
   fiat: { src: "nobo/s01-fiat.png", w: 375, h: 812 }, // 391:15904
@@ -21,72 +22,148 @@ export const SCREENS = {
   contactPicked: { src: "nobo/s07-contact-selected.png", w: 375, h: 812 }, // 391:11583
   amount: { src: "nobo/s08-amount.png", w: 375, h: 812 }, // 391:11593
   review: { src: "nobo/s09-review.png", w: 375, h: 812 }, // 391:11600 (= 391:11596, the PIN frame's base)
-  pin: { src: "nobo/s10-pin-drawer.png", w: 375, h: 601 }, // 391:11598, at y 211 over a 30% black scrim
+  // 391:11598, at y 211 over a 30% black scrim. The conversion's drawer
+  // (422:47130) renders identically, so both flows use this export.
+  pin: { src: "nobo/s10-pin-drawer.png", w: 375, h: 601 },
   success: { src: "nobo/s11-success.png", w: 375, h: 812 }, // 391:11599
   cryptoAfter: { src: "nobo/s12-crypto-after.png", w: 375, h: 1592, header: 116, footer: 106 }, // 392:9630
+
+  // Convert crypto (422:47126)
+  from: { src: "nobo/c01-from.png", w: 375, h: 812 }, // 422:48652 (= the send flow's asset list, retitled)
+  toFiat: { src: "nobo/c02-to-fiat.png", w: 375, h: 812 }, // 422:49911
+  toCrypto: { src: "nobo/c03-to-crypto.png", w: 375, h: 812 }, // 422:50231
+  toBtc: { src: "nobo/c04-to-btc.png", w: 375, h: 812 }, // 422:50525
+  convAmount: { src: "nobo/c05-amount.png", w: 375, h: 812 }, // 422:47132
+  convReview: { src: "nobo/c06-review.png", w: 375, h: 812 }, // 422:47133 (= 422:47128, the PIN frame's base)
+  convSuccess: { src: "nobo/c07-success.png", w: 375, h: 812 }, // 422:47131
+  coin: { src: "nobo/c08-coin.png", w: 375, h: 812 }, // 422:50934
+  cryptoConverted: { src: "nobo/c09-crypto-after.png", w: 375, h: 1592, header: 116, footer: 106 }, // 422:52988
 } satisfies Record<string, ScreenDef>;
 
-export const END = 42.1; // seconds
+/** The two coin logos of the "Confirm conversion" header (vector exports of its Coin Logo instances). */
+export const COIN_SVG = { usdc: "nobo/coin-usdc.svg", btc: "nobo/coin-btc.svg" };
+
+export const END = 56.2; // seconds
 export const DURATION = END;
 export const FPS = 60;
+
+/** Review -> PIN -> success: the same steps in both transactions. */
+export type TxnTimes = {
+  reviewConfirmPress: number;
+  pinUp: readonly [number, number];
+  pinKeys: readonly number[];
+  pinNextPress: number;
+  greenIn: readonly [number, number];
+  successUp: readonly [number, number];
+  iconPop: readonly [number, number];
+  successOkPress: number;
+  successDown: readonly [number, number];
+  greenOut: readonly [number, number];
+};
 
 // Key moments, in seconds. A tap presses at the given time; what it triggers
 // starts 0.25 s later.
 export const T = {
   // 01 Fiat banking dashboard
-  cryptoTabPress: 2.3,
-  tabSwitch: [2.5, 2.8],
+  cryptoTabPress: 1.5,
+  tabSwitch: [1.7, 2.0],
   // 02 Crypto dashboard
-  chartDraw: [3.0, 4.7],
-  sendPress: 6.3,
-  sheetUp: [6.55, 7.05],
+  chartDraw: [2.1, 3.6],
+  sendPress: 4.4,
+  sheetUp: [4.65, 5.15],
   // 03 Select asset to send
-  usdcPress: 7.9,
-  assetConfirmPress: 9.0,
-  push34: [9.25, 9.7],
+  usdcPress: 5.8,
+  assetConfirmPress: 6.55,
+  push34: [6.8, 7.25],
   // 04 Send to: recipient method
-  findPress: 10.9,
-  dialogUp: [11.15, 11.6],
+  findPress: 8.0,
+  dialogUp: [8.25, 8.7],
   // 05 Contacts permission
-  okPress: 13.4,
-  dialogDown: [13.65, 14.0],
-  push56: [13.85, 14.35],
+  okPress: 9.7,
+  dialogDown: [9.95, 10.3],
+  push56: [10.15, 10.65],
   // 06-07 Contacts, recipient selected
-  adammaPress: 15.6,
-  contactConfirmPress: 16.8,
-  push78: [17.05, 17.55],
+  adammaPress: 11.4,
+  contactConfirmPress: 12.2,
+  push78: [12.45, 12.95],
   // 08 Send crypto: amount entry
-  keys: [18.6, 19.25, 19.9],
-  nextPress: 21.3,
-  push89: [21.55, 22.1],
-  // 09 Review (read without any camera movement)
-  reviewConfirmPress: 25.4,
+  keys: [13.6, 14.05, 14.5],
+  nextPress: 15.3,
+  push89: [15.55, 16.1],
+  // 09 Review (2.3 s, no camera movement)
+  reviewConfirmPress: 18.4,
   // 10 Security PIN
-  pinUp: [25.65, 26.05],
-  pinKeys: [26.7, 27.05, 27.4, 27.75],
-  pinNextPress: 28.6,
+  pinUp: [18.65, 19.05],
+  pinKeys: [19.45, 19.75, 20.05, 20.35],
+  pinNextPress: 20.9,
   // 11 Transaction successful
-  greenIn: [28.85, 29.2],
-  successUp: [29.15, 29.6],
-  iconPop: [29.5, 29.95],
-  successOkPress: 31.9,
-  successDown: [32.15, 32.55],
-  greenOut: [32.45, 32.85],
+  greenIn: [21.15, 21.5],
+  successUp: [21.45, 21.9],
+  iconPop: [21.8, 22.25],
+  successOkPress: 23.2,
+  successDown: [23.45, 23.85],
+  greenOut: [23.75, 24.15],
   // 12 Back on the crypto dashboard
-  balanceCount: [33.1, 34.0], // total crypto, at the top
-  scrollDown: [34.4, 35.4],
-  usdcCount: [35.55, 36.35], // the USDC wallet card
-  insertRow: [35.9, 36.45], // the send arrives at the top of today's history
-  scrollUp: [38.0, 39.1],
+  balanceCount: [24.3, 25.0], // total crypto, at the top
+  scrollDown: [25.2, 26.1], // to wallets + history, Convert still in view
+  usdcCount: [26.2, 26.9], // the USDC wallet card
+  insertRow: [26.35, 26.9], // the send arrives at the top of today's history
+} as const;
+
+export const C = {
+  // 13 Convert, from the same dashboard position
+  convertPress: 27.9,
+  sheetUp: [28.15, 28.65],
+  // 14 Convert from
+  usdcPress: 29.3,
+  fromConfirmPress: 30.05,
+  pushTo: [30.3, 30.75],
+  // 15-16 Convert to: fiat tab, then the Crypto tab
+  cryptoChipPress: 31.5,
+  chipSwitch: [31.75, 32.1],
+  // 17 Bitcoin selected
+  btcPress: 32.6,
+  toConfirmPress: 33.35,
+  pushAmount: [33.6, 34.1],
+  // 18 Amount entry
+  keys: [34.75, 35.2, 35.65],
+  nextPress: 36.45,
+  pushReview: [36.7, 37.25],
+  // 19 Confirm conversion (about 2.5 s); the two coins slide together
+  iconsIn: [36.95, 37.7],
+  reviewConfirmPress: 39.7,
+  // 20 Security PIN
+  pinUp: [39.95, 40.35],
+  pinKeys: [40.75, 41.05, 41.35, 41.65],
+  pinNextPress: 42.2,
+  // 21 Convert successful
+  greenIn: [42.45, 42.8],
+  successUp: [42.75, 43.2],
+  iconPop: [43.1, 43.55],
+  successOkPress: 44.4,
+  successDown: [44.65, 45.05],
+  greenOut: [44.95, 45.35], // reveals the Bitcoin screen
+  // 22 Bitcoin asset screen
+  coinChart: [45.4, 46.4],
+  backPress: 47.0,
+  popBack: [47.25, 47.7],
+  // 23 Crypto dashboard, where it was left
+  usdcCount: [47.9, 48.5], // USDC wallet, £2,350.00 -> £2,250.00
+  walletInsert: [48.8, 49.4], // the new Bitcoin wallet slides in first
+  nudge: [49.5, 50.2], // a short drag, so both of today's transactions fit
+  insertRow: [50.3, 50.85], // the conversion arrives in today's history
+  scrollUp: [51.7, 52.6],
+  totalCount: [52.5, 53.2],
   // then a 3 s hold on the final screen
 } as const;
 
 // ---------------------------------------------------------------------------
 // Money. The mockups use placeholder figures that disagree between screens.
-// The video keeps the crypto dashboard (shown at the start and at the end) and
-// the review as the source of truth, and makes the others follow them. Only
-// the rate and the fee the designs show are used (README "Nobo Finance").
+// The video keeps the crypto dashboard (shown at the start) and the send
+// review as the source of truth, and makes the others follow them. Only the
+// rates and fees the designs show are used (README "Nobo Finance").
 //
+// Send
 // | Where                              | Design            | Video                  |
 // | ---------------------------------- | ----------------- | ---------------------- |
 // | Select asset: USDT available       | £2,500.00         | £2,800.00 (wallet card)|
@@ -99,8 +176,27 @@ export const T = {
 // | Dashboard after: total crypto      | £15,750.00        | £15,650.00             |
 // | Dashboard after: USDC wallet       | £2,450.00         | £2,350.00              |
 // | History                            | (none)            | + Send, USD Coin (USDC), -£100.00 |
+//
+// Convert: £100.00 of USDC (fee included, as in the send) into Bitcoin at the
+// list's price, £67,263.00. The £0.72 fee on the review is kept, so £99.28
+// arrives as Bitcoin.
+// | Where                              | Design            | Video                  |
+// | ---------------------------------- | ----------------- | ---------------------- |
+// | Convert from: available (4 rows)   | £2,500.00 …       | as the dashboard: USDT £2,800.00, USDC £2,350.00, DAI £2,100.00, ADA £8,400.00 |
+// | Convert: USDC available            | £10,000.00        | £2,350.00              |
+// | Convert: £100.00 in USDC           | ~126.45 USDC      | ~126.58 USDC (£0.79, as the send) |
+// | Convert: Bitcoin received          | 0.001406 BTC      | 0.001476 BTC ((£100 - £0.72) / £67,263) |
+// | Confirm conversion: Convert        | 126.45 USDC       | 126.58 USDC            |
+// | Confirm conversion: Receive        | 0.001406 BTC      | 0.001476 BTC           |
+// | Confirm conversion: Value, Fee     | £100.00, £0.72    | unchanged              |
+// | Convert Successful message         | 126.45 USDC for 0.001406 BTC. | 126.58 USDC for 0.001476 BTC. |
+// | Bitcoin screen: value              | £100.00           | £99.28                 |
+// | Dashboard after: total crypto      | £15,750.00        | £15,649.28 (the fee is the only loss) |
+// | Dashboard after: Bitcoin wallet    | £100.00           | £99.28                 |
+// | Dashboard after: USDC wallet       | £2,450.00         | £2,250.00              |
+// | History                            | (none)            | + Convert, Bitcoin (BTC), +£99.28 |
 // ---------------------------------------------------------------------------
-export const RATE_GBP = 0.79; // £ per USDC, "at £ 0.79" on the review
+export const RATE_GBP = 0.79; // £ per USDC, "at £ 0.79" on the review and "Price: £0.79" in the list
 export const SEND_GBP = 100; // "Total amount to send": what leaves the wallet, fee included
 export const TOTAL_BEFORE = 15750;
 export const TOTAL_AFTER = TOTAL_BEFORE - SEND_GBP; // 15,650.00
@@ -110,12 +206,24 @@ export const AVAILABLE = { USDT: 2800, USDC: USDC_BEFORE, DAI: 2100, ADA: TOTAL_
 /** "~x USDC" under the amount: GBP typed / rate, to 2 decimals. */
 export const usdcFor = (gbp: number) => Math.round((gbp / RATE_GBP) * 100) / 100;
 
+export const BTC_PRICE = 67263; // "Price: £67,263.00" in the Convert to list
+export const CONVERT_GBP = 100;
+export const CONVERT_FEE = 0.72; // "Fee £0.72" on Confirm conversion
+export const FEE_RATE = CONVERT_FEE / CONVERT_GBP; // 0.72 %, so the estimate follows the typed amount
+export const BTC_GBP = CONVERT_GBP - CONVERT_FEE; // 99.28: the Bitcoin wallet afterwards
+/** Bitcoin received for a typed GBP amount, to 6 decimals as the design shows it. */
+export const btcFor = (gbp: number) => Math.round(((gbp * (1 - FEE_RATE)) / BTC_PRICE) * 1e6) / 1e6;
+export const USDC_FINAL = USDC_AFTER - CONVERT_GBP; // 2,250.00
+export const TOTAL_FINAL = TOTAL_AFTER - CONVERT_FEE; // 15,649.28
+export const AVAILABLE_CONVERT = { ...AVAILABLE, USDC: USDC_AFTER };
+
 /** Pounds typed after each key press: £0.00 (initial), £1.00, £10.00, £100.00. */
 export const KEY_DIGITS = ["1", "0", "0"] as const;
 export const PIN_DIGITS = ["2", "5", "8", "0"] as const;
 
-// iOS number pad (viewport coordinates). The send screen's keyboard and the PIN
-// drawer's differ by a point or so; each gets its own grid.
+// iOS number pad (viewport coordinates). The amount screens' keyboard and the
+// PIN drawer's differ by a point or so; each gets its own grid. Both amount
+// screens share the same keyboard.
 const keyGrid = (col: number[], row: number[], w: number, h: number) => (k: string) => {
   const n = Number(k);
   const [c, r] = n === 0 ? [1, 3] : [(n - 1) % 3, Math.floor((n - 1) / 3)];
@@ -124,6 +232,17 @@ const keyGrid = (col: number[], row: number[], w: number, h: number) => (k: stri
 export const amountKey = keyGrid([6, 129, 252], [527, 580, 634, 688], 117, 46);
 export const pinKey = keyGrid([6, 128.7, 251.3], [527, 580, 633, 686], 117.7, 46);
 const centre = (r: { x: number; y: number; w: number; h: number }) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 + 2 });
+
+/** The dashboard stays scrolled here from the send's history to the end of the conversion. */
+export const SCROLL_HISTORY = 430; // wallets, today's history and the action row all in view
+export const SCROLL_HISTORY_2 = 520; // after the conversion: wallets and both of today's new rows
+
+const txnTaps = (x: TxnTimes): Tap[] => [
+  { at: x.reviewConfirmPress, x: 187.5, y: 738 },
+  ...PIN_DIGITS.map((k, i) => ({ at: x.pinKeys[i], dur: 0.1, ...centre(pinKey(k)) })),
+  { at: x.pinNextPress, x: 187.5, y: 481 },
+  { at: x.successOkPress, x: 187.5, y: 682 },
+];
 
 export const TAPS: Tap[] = [
   { at: T.cryptoTabPress, x: 116, y: 736 },
@@ -136,35 +255,44 @@ export const TAPS: Tap[] = [
   { at: T.contactConfirmPress, x: 187.5, y: 739 },
   ...KEY_DIGITS.map((k, i) => ({ at: T.keys[i], dur: 0.1, ...centre(amountKey(k)) })),
   { at: T.nextPress, x: 187.5, y: 481 },
-  { at: T.reviewConfirmPress, x: 187.5, y: 738 },
-  ...PIN_DIGITS.map((k, i) => ({ at: T.pinKeys[i], dur: 0.1, ...centre(pinKey(k)) })),
-  { at: T.pinNextPress, x: 187.5, y: 481 },
-  { at: T.successOkPress, x: 187.5, y: 682 },
+  ...txnTaps(T),
+  // Convert
+  { at: C.convertPress, x: 331.5, y: 644 - SCROLL_HISTORY },
+  { at: C.usdcPress, x: 331, y: 297.5 },
+  { at: C.fromConfirmPress, x: 187.5, y: 739 },
+  { at: C.cryptoChipPress, x: 166.5, y: 202.5 },
+  { at: C.btcPress, x: 331, y: 578.5 },
+  { at: C.toConfirmPress, x: 187.5, y: 739 },
+  ...KEY_DIGITS.map((k, i) => ({ at: C.keys[i], dur: 0.1, ...centre(amountKey(k)) })),
+  { at: C.nextPress, x: 187.5, y: 481 },
+  ...txnTaps(C),
+  { at: C.backPress, x: 32, y: 76 },
 ];
 
 export const SWIPES: Swipe[] = [
-  { from: T.scrollDown[0], to: T.scrollDown[1], x: 250, y0: 620, y1: 300 },
-  { from: T.scrollUp[0], to: T.scrollUp[1], x: 250, y0: 280, y1: 640 },
+  { from: T.scrollDown[0], to: T.scrollDown[1], x: 250, y0: 600, y1: 300 },
+  { from: C.nudge[0], to: C.nudge[1], x: 250, y0: 560, y1: 470 },
+  { from: C.scrollUp[0], to: C.scrollUp[1], x: 250, y0: 280, y1: 600 },
 ];
 
-// Camera: zoom 1 = the whole phone. Three held moves in all, never one per tap,
-// and never during the review: (1) the crypto dashboard while its chart draws,
-// (2) amount entry, held unchanged through the review, out as the PIN drawer
-// rises, (3) the history while the new transaction arrives.
-const C = (t: number, zoom: number, fx = 187.5, fy = 406): CameraKey => ({ t, zoom, fx, fy });
+// Camera: zoom 1 = the whole phone. Three held moves in all, never one per tap:
+// (1) the crypto dashboard while its chart draws, (2) the send's amount entry,
+// held unchanged through its review, out as the PIN drawer rises, (3) the same
+// framing for the conversion's amount entry and review.
+const Ck = (t: number, zoom: number, fx = 187.5, fy = 406): CameraKey => ({ t, zoom, fx, fy });
 export const CAMERA: CameraKey[] = [
-  C(0, 1),
-  C(2.9, 1, 187.5, 330),
-  C(3.6, 1.12, 187.5, 330), // balance and chart
-  C(5.4, 1.12, 187.5, 330),
-  C(6.1, 1, 187.5, 406),
-  C(17.6, 1, 187.5, 440),
-  C(18.3, 1.2, 187.5, 440), // amount entry; one framing carries on through the review
-  C(25.5, 1.2, 187.5, 440),
-  C(26.2, 1, 187.5, 406), // out as the PIN drawer rises
-  C(35.2, 1, 187.5, 380),
-  C(35.8, 1.12, 187.5, 380), // the USDC wallet and the new transaction, one framing
-  C(37.4, 1.12, 187.5, 380),
-  C(38.1, 1, 187.5, 406), // balanced view for the way back up and the final hold
-  C(END, 1, 187.5, 406),
+  Ck(0, 1),
+  Ck(2.0, 1, 187.5, 330),
+  Ck(2.7, 1.12, 187.5, 330), // balance and chart
+  Ck(3.6, 1.12, 187.5, 330),
+  Ck(4.2, 1, 187.5, 406),
+  Ck(12.9, 1, 187.5, 440),
+  Ck(13.5, 1.2, 187.5, 440), // amount entry; one framing carries on through the review
+  Ck(18.5, 1.2, 187.5, 440),
+  Ck(19.2, 1, 187.5, 406), // out as the PIN drawer rises
+  Ck(34.0, 1, 187.5, 440),
+  Ck(34.6, 1.2, 187.5, 440), // the conversion's amount entry and review, same framing
+  Ck(39.8, 1.2, 187.5, 440),
+  Ck(40.5, 1, 187.5, 406),
+  Ck(END, 1, 187.5, 406),
 ];

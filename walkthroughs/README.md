@@ -129,17 +129,25 @@ home history is never on screen, so it needed no fix.
 
 ## Nobo Finance
 
-Composition `nobo` (`src/walkthroughs/nobo/`), 1440 × 1800, 60 fps, 42.1 s.
+Composition `nobo` (`src/walkthroughs/nobo/`), 1440 × 1800, 60 fps, 56.2 s:
+sending crypto to a friend, then converting crypto (v2; v1 was the send
+alone, 42.1 s, kept with its website files in `out/previous/nobo-v1/`).
 Source: Figma file "Mockups Jul 2026" (`XXBfjOsG7bTiAnQDAlofvJ`), section
-"Sending cryto to a friend" (`392:10144`), 12 screens exported at 3x into
-`public/nobo/` (the Figma file is never edited). The two composite frames are
+"Sending cryto to a friend" (`392:10144`): its 12 send screens (`s01`–`s12`)
+and the conversion subsection `422:47126` (`c01`–`c09`, plus the two coin
+logos of "Confirm conversion" as SVG), exported at 3x into `public/nobo/`
+(the Figma file is never edited). The conversion's PIN drawer `422:47130`
+renders identically to the send's, so `s10` serves both; "Convert from"
+`422:48652` is the send's asset list with another title. The two composite frames are
 exported as parts so the overlay animates over its base: the permission
 dialogue `392:10029` over `392:10065` (identical to `392:9949`), and the PIN
 drawer `391:11598` over `391:11596` (identical to the review `391:11600`).
 The 375 × 1592 dashboards scroll in the 375 × 812 viewport with the header
 (116 pt) and bottom navigation (106 pt) pinned. Review cut:
-`npm run render:nobo` → `out/nobo-v1.mp4`; website files:
-`npm run render:nobo:web`; local preview: `out/nobo-preview.html`.
+`npm run render:nobo` → `out/nobo-v2.mp4`; website files:
+`npm run render:nobo:web` (add `--out-dir <dir>` to render a version for
+review without touching `assets/videos`); local preview:
+`out/nobo-preview.html` (switches between v2 and v1).
 On the site the Nobo block's panel and the MP4 fallback are both #4A4A4A
 (the script flattens the MP4 on it; the 2026-12-08 #1C1C1E MP4 is kept in
 `out/previous/nobo-mp4-1C1C1E/`).
@@ -153,7 +161,7 @@ design's own "pressing" variant (`#3d5a80`); disabled buttons its "disabled"
 variant (white 15 %, grey label); PIN fields start empty (the drawer is only
 designed filled) and fill as each key is pressed.
 
-Financial consistency: the crypto dashboard (shown first and last) and the
+Financial consistency: the crypto dashboard (shown first) and the send
 review are the source of truth; the other screens follow them, using only the
 review's rate (£0.79 per USDC) and fee (constants in
 `src/walkthroughs/nobo/timeline.ts`):
@@ -171,6 +179,32 @@ review's rate (£0.79 per USDC) and fee (constants in
 | Dashboard after: total crypto      | £15,750.00        | £15,650.00                              |
 | Dashboard after: USDC wallet       | £2,450.00         | £2,350.00                               |
 | History                            | (none)            | + Send, USD Coin (USDC), -£100.00 (top of Tuesday) |
+
+The conversion carries on from those balances. It converts £100.00 of USDC
+(fee included, as the send) into Bitcoin at the list's price (£67,263.00); the
+review's £0.72 fee stays, so £99.28 arrives as Bitcoin:
+
+| Where                              | Design            | Video                                   |
+| ---------------------------------- | ----------------- | --------------------------------------- |
+| Convert from: available            | £2,500.00, £10,250.24, £1,750.00, £2,500.00 | £2,800.00, £2,350.00, £2,100.00, £8,400.00 (after the send) |
+| Convert: USDC available            | £10,000.00        | £2,350.00                               |
+| Convert: £100.00 in USDC           | ~126.45 USDC      | ~126.58 USDC (£0.79, as the send)       |
+| Convert: Bitcoin                   | 0.001406 BTC      | 0.001476 BTC ((£100 − £0.72) ÷ £67,263) |
+| Confirm conversion: Convert, Receive | 126.45 USDC, 0.001406 BTC | 126.58 USDC, 0.001476 BTC |
+| Confirm conversion: Value, Fee     | £100.00, £0.72    | unchanged                               |
+| Convert Successful message         | 126.45 USDC for 0.001406 BTC. | 126.58 USDC for 0.001476 BTC. |
+| Bitcoin screen: value              | £100.00           | £99.28                                  |
+| Dashboard after: total crypto      | £15,750.00        | £15,649.28 (the fee is the only loss)   |
+| Dashboard after: Bitcoin wallet    | £100.00           | £99.28                                  |
+| Dashboard after: USDC wallet       | £2,450.00         | £2,250.00 (one card along the row)      |
+| History                            | (none)            | + Convert, Bitcoin (BTC), +£99.28 (above the send) |
+
+The design after the conversion has no history row for it; the video's row
+uses Tuesday's own row (the plus avatar of money coming in) with the Bitcoin
+logo. The wallets row after the conversion starts with Bitcoin; one card along
+it shows the same cards as before, so the row is put together from both
+dashboards and the Bitcoin card slides in. While typing, the Bitcoin line
+follows the typed amount less 0.72 % (the fee's share of £100.00).
 
 While typing, the amount keeps two decimals (£0.00, £1.00, £10.00, £100.00)
 and the USDC line follows at the same rate (~0.00, ~1.27, ~12.66, ~126.58).
@@ -363,7 +397,7 @@ Kept locally in `out/` (git-ignored; GitHub rejects files over 100 MB):
 - v4: card side strokes restored (the export draws them just outside the 343 pt box), more time on amount entry and less on Review, and the flow ends back on the overview with both wallets updated. `previous/v3/` keeps the v3 website files.
 - v3: carousel cards share the GBP card frame (the export puts the overflowing cards on Figma's dark canvas), the inserted history row spans the full width so the list borders stay unbroken, and the camera is cut to three held moves (cards; amount entry through Review; EUR balance and new row).
 - `tui-alpha-master.webm` – TUI transparent master, 1440 × 1800, 60 fps.
-- `nobo-v1.mp4` – Nobo review cut (`npm run render:nobo`); `nobo-alpha-master.webm` – its transparent master. Later versions keep earlier website files in `previous/nobo-vN/`.
+- `nobo-v2.mp4` – Nobo review cut, send + convert (`npm run render:nobo`); `nobo-alpha-master.webm` – its transparent master; `nobo-v2-web/` – its website files, for review before they replace `assets/videos`. `nobo-v1.mp4` and `previous/nobo-v1/` – the send-only version (live website files and master).
 - `salad-v1.mp4`, `salad-v2.mp4`, `salad-v3.mp4` – Salad review cuts (`npm run render:salad` renders v3). v3: My Card entrance animation; `previous/salad-v2/` keeps the v2 website files and alpha master. v2: "10 accounts", seven synced indicator dots, smoother carousel. `previous/salad-v1/` keeps the v1 website file (a WebM cut short when its render was stopped); `salad-alpha-master.webm` – its transparent master. Later versions keep earlier website files in `previous/salad-vN/`.
 - `ondal-v1.mp4`, `ondal-v2.mp4` – Ondal review cuts (`npm run render:ondal` renders v2). v2 (43.9 s): on 50 % the repayment amount crossfades from 256 to 128 GBP with the chip (0.25 s, no intermediate figures) instead of counting down, and the "Repayment successful!" dialogue follows the loading spinner; everything else as v1. `previous/ondal-v1/` keeps the v1 website files and alpha master; `ondal-alpha-master.webm` – the current transparent master. Later versions keep earlier website files in `previous/ondal-vN/`.
 - ProRes 4444 alpha master on demand (several GB):
