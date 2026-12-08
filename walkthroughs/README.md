@@ -139,6 +139,9 @@ The 375 × 1592 dashboards scroll in the 375 × 812 viewport with the header
 (116 pt) and bottom navigation (106 pt) pinned. Review cut:
 `npm run render:nobo` → `out/nobo-v1.mp4`; website files:
 `npm run render:nobo:web`; local preview: `out/nobo-preview.html`.
+On the site the Nobo block's panel and the MP4 fallback are both #4A4A4A
+(the script flattens the MP4 on it; the 2026-12-08 #1C1C1E MP4 is kept in
+`out/previous/nobo-mp4-1C1C1E/`).
 
 Dark UI notes: the stage and `ScreenView` take an optional screen colour
 (`screenBackground`, `background`; default `#fff`, so Numu and TUI render
