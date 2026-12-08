@@ -96,7 +96,11 @@ export const ArcCover: React.FC<{
   );
 };
 
-/** Donut chart drawn segment by segment as `p` goes 0 -> 1, starting at 12 o'clock. */
+/**
+ * Donut chart drawn segment by segment, clockwise, as `p` goes 0 -> 1.
+ * Starts at 12 o'clock unless `startDeg` is given (SVG convention: 0 = 3
+ * o'clock, clockwise positive; the default -90 is 12 o'clock).
+ */
 export const Donut: React.FC<{
   cx: number;
   cy: number;
@@ -105,7 +109,8 @@ export const Donut: React.FC<{
   parts: { value: number; color: string }[];
   p: number;
   gap?: number;
-}> = ({ cx, cy, r, width, parts, p, gap = 1 }) => {
+  startDeg?: number;
+}> = ({ cx, cy, r, width, parts, p, gap = 1, startDeg = -90 }) => {
   const total = parts.reduce((s, x) => s + x.value, 0);
   const circ = 2 * Math.PI * r;
   const drawn = circ * p;
@@ -116,7 +121,7 @@ export const Donut: React.FC<{
       width={(r + width) * 2}
       height={(r + width) * 2}
     >
-      <g transform={`translate(${r + width} ${r + width}) rotate(-90)`}>
+      <g transform={`translate(${r + width} ${r + width}) rotate(${startDeg})`}>
         {parts.map((part, i) => {
           const len = (part.value / total) * circ;
           const visible = Math.max(0, Math.min(len - gap, drawn - offset));

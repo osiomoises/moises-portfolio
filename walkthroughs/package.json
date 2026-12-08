@@ -11,7 +11,9 @@
     "render:numu:master": "remotion render src/index.ts numu-alpha out/numu-alpha-master.webm --codec=vp9 --pixel-format=yuva420p --image-format=png --crf=12",
     "render:tui": "remotion render src/index.ts tui out/tui-v5.mp4 --codec=h264 --crf=16",
     "render:nobo": "remotion render src/index.ts nobo out/nobo-v1.mp4 --codec=h264 --crf=16",
-    "render:nobo:web": "node scripts/render-web.mjs nobo --fallback '#faf9f7' --master"
+    "render:nobo:web": "node scripts/render-web.mjs nobo --fallback '#faf9f7' --master",
+    "render:salad": "remotion render src/index.ts salad out/salad-v3.mp4 --codec=h264 --crf=16",
+    "render:salad:web": "node scripts/render-web.mjs salad --fallback '#8EADA4' --master"
   },
   "dependencies": {
     "@remotion/cli": "4.0.549",

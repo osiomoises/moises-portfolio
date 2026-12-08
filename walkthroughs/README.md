@@ -20,8 +20,9 @@ walkthroughs/
 │   └── walkthroughs/
 │       ├── numu/              the Numu composition, timeline and theme
 │       ├── tui/               TUI Travel Money (same structure)
-│       └── nobo/              Nobo Finance (same structure)
-├── public/numu, tui, nobo/   3x Figma exports of the screens (read-only source)
+│       ├── nobo/              Nobo Finance (same structure)
+│       └── salad/             Salad (same structure)
+├── public/numu, tui, nobo, salad/  3x Figma exports of the screens (read-only source)
 ├── scripts/
 │   ├── render-web.mjs         renders all website files for one walkthrough
 │   ├── hevc-alpha.swift       HEVC-with-alpha encoder used by render-web (macOS)
@@ -175,6 +176,108 @@ the balances, and a transfer is not a return, so they stay as designed; the
 recipient's label reads "Add new recipient" throughout (391:11583 says "Add
 new contact"), since the two frames are one continuous screen.
 
+## Salad
+
+Composition `salad` (`src/walkthroughs/salad/`), 1440 × 1800, 60 fps, 48.45 s.
+Source: Figma file "Mockups Jul 2026" (`XXBfjOsG7bTiAnQDAlofvJ`), section
+"salad" (`403:30945`), 11 screens exported at 3x into `public/salad/` (the
+Figma file is never edited). Review cut: `npm run render:salad` →
+`out/salad-v3.mp4`; website files: `npm run render:salad:web`; local preview:
+`out/salad-preview.html`.
+
+Flow: Home (carousel swipes) → Monzo → Home → Monese → My Card (tab bar) →
+Insights (donut, categories, spending by account) → Groceries (sheet) →
+Credit Building 330 → Credit usage (sheet) → the report refreshes, 330 → 604 →
+Help to improve → Score history, then a 3 s hold.
+
+Build notes:
+- The home carousel overflows its frame; Figma exports the cards beyond x 375
+  on its grey canvas. It is exported on its own (`carousel.png`, 403:30873)
+  and every card is drawn on a clean rounded frame (`#f5f3f5`, r 12) in code,
+  with only its inside (4 pt in from the edge) taken from the export.
+- Long frames scroll in the 375 × 812 viewport with the status bar (44 pt)
+  and tab bar (106 pt) pinned; the Groceries sheet pins its header (169 pt).
+  Groceries and Credit usage open as iOS sheets (as designed: black status
+  area, the screen behind as a grey card), like the Nobo send flow.
+- Drawn in code so they can animate: the Insights donut and total, category
+  and account bars (`engine/Charts.tsx` `ProgressBar`), the credit score
+  gauge (`SemiGauge`: five bands, round caps, knob), the credit usage
+  indicator and the score history line. Engine: `Donut` has an optional
+  `startDeg` (default unchanged, so Numu renders as before).
+- Camera: two held zoom-ins (the donut while it draws; the gauge while it
+  settles on 330). The score change, the chart and the final hold are on the
+  whole phone.
+- Passage of time between 330 and 604, in-app only: back on the summary after
+  Credit usage, the report date changes (Last updated 09 Dec 2025 → 25 Feb
+  2026), then the score counts up slowly over 2.2 s with the knob, while the
+  factors change one by one (Electoral roll, Credit usage, Public records,
+  Payment history) and the label turns from "Needs work" to "Good" on 604.
+  The score history then shows the same months (330 → 573 → 604).
+
+Data consistency: the design's figures are kept; only figures that contradict
+another screen, or the chart they label, are adjusted (constants and the same
+table in `src/walkthroughs/salad/timeline.ts`):
+
+| Where                                   | Design                                    | Video                                   |
+| --------------------------------------- | ----------------------------------------- | --------------------------------------- |
+| Home: Amazon                            | -£240,40                                  | -£240.40                                |
+| Home: carousel indicator                | 5 dots, dots 1 and 2 filled               | 7 dots, one per card (six accounts and Connect account), in the design's style; the filled dot slides with the card in view |
+| Insights: donut segments                | illustrative (Groceries about half)       | proportional: 280 / 240.50 / 179.01 / 160 / 160, plus £30.49 (orange) for the rest of £1,050 behind "See all spending" |
+| Insights: category bars                 | 85 / 19 / 15 / 12 / 12 pt                 | each category's share of £1,050         |
+| Insights: account bars                  | 174 / 100 / 100 / 18 / 13 / 13 pt         | each account's share of £947.16 (matches the 37/27/19/6/5/5 % labels) |
+| Insights: Salad ***345                  | "11 transaction"                          | "11 transactions"                       |
+| Groceries: Sainsbury's, Fri Nov 09      | +£37.00                                   | -£37.00 (the 7 purchases add up to £280, average £40) |
+| Credit Building 330: Credit usage row   | 6 % used                                  | 32 % used (as on the Credit usage screen it opens) |
+| Credit Building 604: Credit usage row   | 6 % used                                  | unchanged (the later report)            |
+| Credit Building 604: Last updated       | 09 Dec 2025                               | 25 Feb 2026 (end of the score history range) |
+| Score history: y axis                   | 999 / 960 / 880 / 720 / 560 / 0           | 710 / 627 / 603 / 565 / 560 / 0 (the same band limits on the 710 scale the screen reads) |
+| Score history: line                     | about 785 → 882 → 925 on the 999 scale    | 330 (Nov, Dec) → 573 (Jan) → 604 (Feb)  |
+| Score history: tooltip                  | 882, 01.01.2026                           | 573, 01.01.2026                         |
+| Score history: Last updated             | 09 Dec 2025                               | 25 Feb 2026                             |
+
+The "Connect account" card read "You can add up to [x] accounts." in the v1
+export; Figma now reads "You can add up to 10 accounts.", so v2 uses a fresh
+export of the strip and home frame (the only other change in them is the
+indicator, which the video redraws).
+
+Carousel (v2): one smooth glide at a moderate, even pace through all seven
+cards (the finger drags, the carousel coasts on to "Connect account"), back to
+Monzo, a beat, tap; in scene 03 one glide to Monese, a beat, tap. It stops only
+on the cards that are opened. The indicator follows the card in view throughout.
+
+My Card entrance (v3): on the tab switch the card fades and rises 16 pt into
+place (0.45 s), then the card details, the controls and the rows below follow,
+each fading and rising 10 pt (0.38 s, 0.06 s apart), 0.62 s in all; the status
+bar, header and tab bar stay put. The screen is plain white, so the bands are
+drawn with multiply over a white cover and show no box while they overlap.
+
+On the site: the Salad case study (`data/case-studies/salad-app.json`), Video
+block after Overview on #8EADA4 (the hero background); the MP4 fallback is
+flattened on that colour (`npm run render:salad:web`).
+
+Checked and consistent as designed: home £5,472.14 = the six account cards;
+Monzo £2,530.60 and Monese £560.50 on the cards and the account screens;
+Insights Groceries £280 / 7 transactions = the Groceries screen; usage 32 %;
+score history ends on 604 / 710 Good.
+
+Open questions (left as designed):
+- Spending by account adds up to £947.16, not the £1,050 total (its
+  percentages are of £947.16); the categories shown add up to £1,019.51.
+- The home list leaves out Tuesday's Monzo (Netflix, Mayfair Pharmacy) and
+  Monese (+£400.00, Lidl Grafton Street) transactions that the account screens show.
+- Monese's first transaction is named "Transaction name".
+- Weekdays do not match the dates (Tuesday Feb 13, Tuesday Nov 13 …), and the
+  screens span Feb, Nov 2025, Dec 2025 and Feb 2026.
+- Groceries says "Total spend this month" for the 01–15 Nov period.
+- The gauge has five bands but only two labels are designed; the label changes
+  to "Good" when the count lands on 604. The knob follows the designed
+  positions (330 and 604) and moves linearly in between, so it enters the
+  fourth band shortly before 604.
+- The credit usage knob sits mid-bar, where the design puts it for 32 %.
+- 573 for January is the video's choice (the design's 882 is on a 999 scale).
+- The Figma connector into Monzo starts on the Salad card; the video taps the
+  Monzo card. Help to improve has no connector; it is reached by its tab.
+
 ## Masters
 
 Kept locally in `out/` (git-ignored; GitHub rejects files over 100 MB):
@@ -189,6 +292,7 @@ Kept locally in `out/` (git-ignored; GitHub rejects files over 100 MB):
 - v3: carousel cards share the GBP card frame (the export puts the overflowing cards on Figma's dark canvas), the inserted history row spans the full width so the list borders stay unbroken, and the camera is cut to three held moves (cards; amount entry through Review; EUR balance and new row).
 - `tui-alpha-master.webm` – TUI transparent master, 1440 × 1800, 60 fps.
 - `nobo-v1.mp4` – Nobo review cut (`npm run render:nobo`); `nobo-alpha-master.webm` – its transparent master. Later versions keep earlier website files in `previous/nobo-vN/`.
+- `salad-v1.mp4`, `salad-v2.mp4`, `salad-v3.mp4` – Salad review cuts (`npm run render:salad` renders v3). v3: My Card entrance animation; `previous/salad-v2/` keeps the v2 website files and alpha master. v2: "10 accounts", seven synced indicator dots, smoother carousel. `previous/salad-v1/` keeps the v1 website file (a WebM cut short when its render was stopped); `salad-alpha-master.webm` – its transparent master. Later versions keep earlier website files in `previous/salad-vN/`.
 - ProRes 4444 alpha master on demand (several GB):
   `node scripts/render-web.mjs numu --prores`.
 

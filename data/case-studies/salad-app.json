@@ -99,6 +99,37 @@
       ]
     },
     {
+      "type": "video",
+      "heading": "The experience in action",
+      "description": "One app for everyday money and credit: connected bank accounts, a clear view of spending, and a credit score that improves over time with guidance on what to do next.",
+      "label": "Walkthrough of the Salad app: swiping through connected bank accounts, opening Monzo and Monese, the virtual card, spending insights by category and account, the credit score rising from 330 to 604, tips to improve it and the score history.",
+      "sources": {
+        "webm": "assets/videos/salad-walkthrough.webm",
+        "hevc": "assets/videos/salad-walkthrough.hevc.mov",
+        "mp4": "assets/videos/salad-walkthrough.mp4"
+      },
+      "fallbackBackground": "#8EADA4",
+      "poster": "assets/videos/salad-walkthrough-poster.webp",
+      "width": 1080,
+      "height": 1350,
+      "appearance": {
+        "background": "#8EADA4",
+        "transparent": false,
+        "paddingX": 32,
+        "paddingY": 0,
+        "scale": 100,
+        "radius": 16,
+        "size": "standard",
+        "fitScreen": true
+      },
+      "playback": {
+        "autoplay": true,
+        "loop": true,
+        "controls": true,
+        "fullscreen": true
+      }
+    },
+    {
       "type": "section",
       "id": "section-02",
       "tocLabel": "Product Strategy",
