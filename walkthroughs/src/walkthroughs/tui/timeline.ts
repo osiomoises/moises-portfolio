@@ -1,6 +1,7 @@
 import { ScreenDef } from "../../engine/Screen";
 import { CameraKey } from "../../engine/Stage";
 import { Swipe, Tap } from "../../engine/Touch";
+import { OPEN, OPEN_SWIPES, OPEN_TAPS } from "./Cards";
 
 // TUI Travel Money: converting money between currency wallets.
 // Screens are 3x Figma exports of section 40002017:67186 ("TUI flow") in
@@ -23,7 +24,10 @@ export const SCREENS = {
   eur: { src: "tui/s11-eur.png", w: 375, h: 812 }, // 40002017:66752
 } satisfies Record<string, ScreenDef>;
 
-export const END = 38.0; // seconds
+// The conversion flow (times in T are relative to its start)...
+export const FLOW_END = 38.0; // seconds
+// ...follows the card management opening (Cards.tsx), OPEN seconds long.
+export const END = OPEN + FLOW_END;
 export const DURATION = END;
 export const FPS = 60;
 
@@ -115,7 +119,7 @@ const keyCentre = (k: string) => {
   return { x: r.x + r.w / 2, y: r.y + r.h / 2 + 2 };
 };
 
-export const TAPS: Tap[] = [
+const FLOW_TAPS: Tap[] = [
   { at: T.togglePress, x: 80, y: 214 },
   { at: T.gbpTilePress, x: 196, y: 288 },
   { at: T.convertPress, x: 143.5, y: 346 },
@@ -130,7 +134,7 @@ export const TAPS: Tap[] = [
   { at: T.backPress, x: 32, y: 71 },
 ];
 
-export const SWIPES: Swipe[] = [
+const FLOW_SWIPES: Swipe[] = [
   ...T.carousel.map(([from, to]) => ({ from, to, x: 300, x1: 92, y0: 352, y1: 356 })),
   { from: T.fling[0], to: T.fling[1], x: 70, x1: 318, y0: 356, y1: 350 },
 ];
@@ -139,7 +143,7 @@ export const SWIPES: Swipe[] = [
 // Three gentle moves in all, each held across the interactions it frames,
 // never zooming in and out around a single tap.
 const C = (t: number, zoom: number, fx = 187.5, fy = 406): CameraKey => ({ t, zoom, fx, fy });
-export const CAMERA: CameraKey[] = [
+const FLOW_CAMERA: CameraKey[] = [
   C(0, 1),
   C(1.3, 1, 187.5, 365),
   C(1.9, 1.12, 187.5, 365), // currency cards, held through the swipes
@@ -155,5 +159,11 @@ export const CAMERA: CameraKey[] = [
   C(32.4, 1.12, 187.5, 470), // a slow drift down to the new transaction
   C(33.4, 1.12, 187.5, 470),
   C(34.1, 1, 187.5, 406), // whole screen again for the way back to the overview
-  C(END, 1, 187.5, 406),
+  C(FLOW_END, 1, 187.5, 406),
 ];
+
+// The whole video: the opening keeps the camera still on the card carousel,
+// then the conversion flow runs unchanged, OPEN seconds later.
+export const TAPS: Tap[] = [...OPEN_TAPS, ...FLOW_TAPS.map((x) => ({ ...x, at: x.at + OPEN }))];
+export const SWIPES: Swipe[] = [...OPEN_SWIPES, ...FLOW_SWIPES.map((x) => ({ ...x, from: x.from + OPEN, to: x.to + OPEN }))];
+export const CAMERA: CameraKey[] = [C(0, 1), ...FLOW_CAMERA.map((k) => ({ ...k, t: k.t + OPEN }))];

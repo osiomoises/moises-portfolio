@@ -99,7 +99,7 @@
       "type": "video",
       "id": "video-1",
       "name": "TUI walkthrough",
-      "label": "Walkthrough of the TUI Travel Money app: browsing the currency wallets, converting 150 GBP to EUR, confirming with a passcode and returning to the updated overview.",
+      "label": "Walkthrough of the TUI Travel Money app: viewing the virtual and physical prepaid cards and the card details, then browsing the currency wallets, converting 150 GBP to EUR, confirming with a passcode and returning to the updated overview.",
       "sources": {
         "webm": "assets/videos/tui-walkthrough.webm",
         "hevc": "assets/videos/tui-walkthrough.hevc.mov",

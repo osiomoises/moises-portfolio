@@ -25,6 +25,7 @@ import {
   GBP_AFTER,
 } from "./timeline";
 import { DARK, INK, money, POPPINS } from "./theme";
+import { CardsOpening, OPEN } from "./Cards";
 
 // Same page colour as the approved Numu master. Alpha renders pass "transparent".
 const PAGE = "#faf9f7";
@@ -644,8 +645,14 @@ export const Tui: React.FC<WalkthroughProps> = ({ background = PAGE }) => {
   const t = frame / fps;
   return (
     <Stage t={t} width={width} height={height} scale={2} background={background} camera={CAMERA}>
-      <Flow t={t} />
-      <StatusBar t={t} />
+      {t < OPEN ? (
+        <CardsOpening t={t} home={<Home t={0} />} />
+      ) : (
+        <>
+          <Flow t={t - OPEN} />
+          <StatusBar t={t - OPEN} />
+        </>
+      )}
       <TouchIndicator t={t} taps={TAPS} swipes={SWIPES} />
     </Stage>
   );
