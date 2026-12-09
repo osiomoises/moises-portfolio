@@ -20,8 +20,11 @@ export const SCREENS = {
 
 // Story time: 0 is the moment the investor profile screen has fully arrived.
 // The dashboard opening runs before it, in negative time.
+// v4: the profile scrolls to its end before Start investing, and the theme
+// list scrolls through every theme and back to Technology (both added; the
+// rest of the story keeps its v3 rhythm, 5.95 s later).
 export const INTRO = 5.6; // seconds of dashboard before the profile screen
-export const END = 42.6; // story time of the last frame
+export const END = 48.55; // story time of the last frame
 export const DURATION = INTRO + END; // seconds
 export const FPS = 60;
 
@@ -33,59 +36,67 @@ export const T = {
   dashScroll: [-3.5, -2.6],
   addPress: -0.6,
   push01: [-0.35, 0],
-  // 1 Investor profile
+  // 1 Investor profile: the gauge draws, then one scroll to the end of the
+  // screen; the return chart draws as it comes into view, then a beat to read
+  // Risk Level and the validity note above the pinned buttons
   gauge: [0.2, 1.15],
-  profileChart: [0.6, 1.5],
-  startPress: 2.55,
-  push12: [2.8, 3.15],
-  // 2 Theme
-  techPress: 4.55,
-  themeContinuePress: 5.55,
-  push23: [5.8, 6.15],
+  profileScroll: [1.35, 2.55],
+  profileChart: [1.7, 2.7],
+  startPress: 3.9,
+  push12: [4.15, 4.5],
+  // 2 Theme: one even glide down through all nine themes, a beat on the last,
+  // one glide back up to Technology; Continue stays pinned
+  themeScrollDown: [5.2, 7.6],
+  themeScrollUp: [8.2, 10.0],
+  techPress: 10.5,
+  themeContinuePress: 11.5,
+  push23: [11.75, 12.1],
   // 3 Proposal
-  scroll3a: [7.4, 8.3],
-  growthChart: [8.3, 9.2],
-  scroll3b: [9.6, 10.5],
-  allocBar: [10.5, 11.1],
-  proposalContinuePress: 11.95,
-  push34: [12.2, 12.55],
+  scroll3a: [13.35, 14.25],
+  growthChart: [14.25, 15.15],
+  scroll3b: [15.55, 16.45],
+  allocBar: [16.45, 17.05],
+  proposalContinuePress: 17.9,
+  push34: [18.15, 18.5],
   // 4 Goals
-  scroll4: [13.7, 14.4],
-  holidaysPress: 14.75,
-  sheetUp: [15.0, 15.4],
+  scroll4: [19.65, 20.35],
+  holidaysPress: 20.7,
+  sheetUp: [20.95, 21.35],
   // 5 Customise
-  iconPulse: [15.75, 16.25],
-  savePress: 17.15,
-  push56: [17.4, 17.75],
+  iconPulse: [21.7, 22.2],
+  savePress: 23.1,
+  push56: [23.35, 23.7],
   // 6 Target amount
-  targetKeys: [18.6, 18.92, 19.24, 19.56, 19.88],
-  targetContinuePress: 21.25,
-  push67: [21.5, 21.85],
+  targetKeys: [24.55, 24.87, 25.19, 25.51, 25.83],
+  targetContinuePress: 27.2,
+  push67: [27.45, 27.8],
   // 7 Initial amount
-  initialKeys: [22.7, 23.02, 23.34],
-  initialContinuePress: 24.65,
-  sheetDown: [24.9, 25.4],
+  initialKeys: [28.65, 28.97, 29.29],
+  initialContinuePress: 30.6,
+  sheetDown: [30.85, 31.35],
   // 8 Portfolio
-  valueCount: [25.45, 26.65],
-  progressFill: [25.65, 26.75],
-  returnChart: [25.6, 26.7],
-  scroll8a: [27.8, 28.8],
-  txStagger: 28.25,
-  scroll8b: [30.0, 31.0],
-  donut: [30.35, 31.3],
+  valueCount: [31.4, 32.6],
+  progressFill: [31.6, 32.7],
+  returnChart: [31.55, 32.65],
+  scroll8a: [33.75, 34.75],
+  txStagger: 34.2,
+  scroll8b: [35.95, 36.95],
+  donut: [36.3, 37.25],
   // Back to the top of the overview, then home to the dashboard
-  scrollTop: [32.9, 34.3],
-  backPress: 35.0,
-  pop80: [35.25, 35.65],
+  scrollTop: [38.85, 40.25],
+  backPress: 40.95,
+  pop80: [41.2, 41.6],
   // 0 Wealth dashboard (ending): the new portfolio joins the others
-  dashCount2: [35.85, 36.95],
-  dashScroll2: [37.5, 38.4],
-  insert: [38.55, 39.15],
-  insertScroll: [38.55, 39.3],
-  ring: [39.0, 39.8],
+  dashCount2: [41.8, 42.9],
+  dashScroll2: [43.45, 44.35],
+  insert: [44.5, 45.1],
+  insertScroll: [44.5, 45.25],
+  ring: [44.95, 45.75],
 } as const;
 
 export const SCROLL = {
+  profileEnd: 273, // max: the validity note sits just above the pinned buttons
+  themeEnd: 551, // max: the last theme (AI) above the pinned Continue
   proposalChart: 320,
   proposalEnd: 886, // max
   goals: 140,
@@ -135,6 +146,10 @@ export const TAPS: Tap[] = [
 
 export const SWIPES: Swipe[] = [
   { from: T.dashScroll[0], to: T.dashScroll[1], x: 205, y0: 600, y1: 260 },
+  { from: T.profileScroll[0], to: T.profileScroll[1], x: 205, y0: 560, y1: 300 },
+  // the finger drags for the first part of each glide; the list coasts on
+  { from: T.themeScrollDown[0], to: T.themeScrollDown[1], x: 250, y0: 640, y1: 300 },
+  { from: T.themeScrollUp[0], to: T.themeScrollUp[1], x: 250, y0: 250, y1: 590 },
   { from: T.scroll3a[0], to: T.scroll3a[1], x: 205, y0: 620, y1: 300 },
   { from: T.scroll3b[0], to: T.scroll3b[1], x: 205, y0: 660, y1: 260 },
   { from: T.scroll4[0], to: T.scroll4[1], x: 205, y0: 600, y1: 470 },
@@ -145,44 +160,21 @@ export const SWIPES: Swipe[] = [
 ];
 
 // Camera: zoom 1 = whole screen. Focus points are in screen points.
+// v4 follows the later walkthroughs: the phone stays whole and still, with two
+// held moves in all: (1) the amount entry, one zoom held across the target and
+// initial amounts while they are typed; (2) the total wealth on the dashboard
+// as the new portfolio is added to it. Scrolls, charts and taps play on the
+// whole phone.
 const C = (t: number, zoom: number, fx = 187.5, fy = 406): CameraKey => ({ t, zoom, fx, fy });
 export const CAMERA: CameraKey[] = [
-  C(-INTRO, 1.12, 187.5, 250), // opening: ease out from the total wealth
-  C(-4.0, 1, 187.5, 250),
-  C(-2.3, 1, 98, 642 - SCROLL.dashboard),
-  C(-1.7, 1.3, 98, 642 - SCROLL.dashboard), // Add Portfolio button
-  C(-0.45, 1.3, 98, 642 - SCROLL.dashboard),
-  C(0.2, 1, 187.5, 300),
-  C(0.9, 1.2, 187.5, 300), // investor profile result card
-  C(1.4, 1.2, 187.5, 300),
-  C(2.0, 1, 187.5, 300),
-  C(4.35, 1, 200, 378),
-  C(4.95, 1.3, 200, 378), // Technology tile
-  C(5.0, 1.3, 200, 378),
-  C(5.5, 1, 200, 378),
-  C(8.2, 1, 187.5, 350),
-  C(8.8, 1.25, 187.5, 350), // growth chart
-  C(9.5, 1.25, 187.5, 350),
-  C(10.1, 1, 187.5, 350),
-  C(15.5, 1, 187.5, 356),
-  C(16.1, 1.3, 187.5, 356), // name field and icon grid
-  C(16.75, 1.3, 187.5, 356),
-  C(17.25, 1, 187.5, 356),
-  C(17.85, 1, 187.5, 460),
-  C(18.45, 1.25, 187.5, 460), // target amount and keypad
-  C(20.1, 1.25, 187.5, 460),
-  C(20.7, 1, 187.5, 460),
-  C(21.95, 1, 187.5, 460),
-  C(22.55, 1.25, 187.5, 460), // initial amount and keypad
-  C(23.6, 1.25, 187.5, 460),
-  C(24.2, 1, 187.5, 460),
-  C(25.6, 1, 187.5, 230),
-  C(26.2, 1.25, 187.5, 230), // portfolio header, value and progress
-  C(27.0, 1.25, 187.5, 230),
-  C(27.6, 1, 187.5, 230),
+  C(-INTRO, 1),
+  C(T.push56[1] + 0.1, 1, 187.5, 460),
+  C(T.push56[1] + 0.7, 1.2, 187.5, 460), // target amount and keypad
+  C(T.initialKeys[2] + 0.66, 1.2, 187.5, 460), // held through the initial amount
+  C(T.initialContinuePress - 0.1, 1, 187.5, 460),
   C(T.pop80[1], 1, 187.5, 200),
-  C(36.1, 1.2, 187.5, 200), // total wealth grows by the new portfolio
-  C(37.0, 1.2, 187.5, 200),
-  C(37.5, 1, 187.5, 200),
+  C(T.pop80[1] + 0.45, 1.15, 187.5, 200), // total wealth grows by the new portfolio
+  C(T.dashCount2[1] + 0.05, 1.15, 187.5, 200),
+  C(T.dashCount2[1] + 0.55, 1, 187.5, 200),
   C(END, 1, 187.5, 200),
 ];

@@ -57,7 +57,8 @@ A walkthrough component takes one prop, `background`: its page colour, or
 The screen, its shadow, the camera zooms, taps and transitions are identical in
 all four; only the page behind the phone changes. Timing is in seconds
 (`frame / fps`), so the 30 fps variants sample the same motion. The approved
-`numu` composition still renders byte-identical frames to v3.
+`numu` composition is v4, live on the site (54.15 s); the previous v3 source and
+its website files are kept in `out/previous/numu-v3/`.
 
 ## Rendering a walkthrough for the website
 
@@ -473,8 +474,13 @@ Left as designed (open questions):
 
 Kept locally in `out/` (git-ignored; GitHub rejects files over 100 MB):
 
-- `numu-v1.mp4`, `numu-v2.mp4`, `numu-v3.mp4` – review cuts; v3 is approved.
-  Re-render v3 with `npm run render:numu`.
+- `numu-v1.mp4`, `numu-v2.mp4`, `numu-v3.mp4` – review cuts. `numu-v4.mp4`
+  (`npm run render:numu`) is v4, approved and live: the
+  investor profile scrolls to its end, the theme list glides through every
+  theme and back to Technology (Continue pinned), and the camera keeps two
+  held zooms (the amount entry, the total wealth at the end). Its website
+  files are in `numu-v4-web/`, previewed in `numu-preview.html`. The v3
+  source, alpha master and website files are in `previous/numu-v3/`.
 - `numu-alpha-master.webm` – transparent master, 1440 × 1800, 60 fps,
   VP9 near-lossless (24 MB). `npm run render:numu:master`.
 - `tui-v1.mp4` … `tui-v5.mp4` – TUI review cuts (`npm run render:tui` renders v5). `previous/v2/` keeps the v2 website files.

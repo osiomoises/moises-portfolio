@@ -1,5 +1,5 @@
 import React from "react";
-import { useCurrentFrame, useVideoConfig } from "remotion";
+import { Easing, useCurrentFrame, useVideoConfig } from "remotion";
 import { Band, Cover, ScreenView, Sprite, VIEW_W } from "../../engine/Screen";
 import { KeyPress, PressedButton, RowTint, WipeReveal } from "../../engine/Controls";
 import { ArcCover, Donut, Emoji, Text } from "../../engine/Bits";
@@ -33,12 +33,16 @@ const PAGE = "#faf9f7";
 const scrollBetween = (t: number, [a, b]: readonly [number, number] | readonly number[], from: number, to: number) =>
   lerp(from, to, ease.scroll(seg(t, a, b)));
 
+/** A long list glide: eases in under the finger, keeps an even, moderate pace, then settles softly. */
+const glide = Easing.bezier(0.42, 0.1, 0.28, 1);
+
 /* ------------------------------------------------------------------ */
 /* 1  Investor profile result                                          */
 /* ------------------------------------------------------------------ */
 const Profile: React.FC<{ t: number }> = ({ t }) => (
   <ScreenView
     def={S.profile}
+    scroll={scrollBetween(t, T.profileScroll, 0, SCROLL.profileEnd)}
     content={
       <>
         {/* gauge ring draws from its lower-left end, clockwise */}
@@ -58,9 +62,14 @@ const Theme: React.FC<{ t: number }> = ({ t }) => {
   const unselected = 1 - seg(t, release, release + 0.15);
   const radioPop = seg(t, release, release + 0.32);
   const tile = { x: 16, y: 332, w: 343, h: 92 };
+  const scroll =
+    t < T.themeScrollUp[0]
+      ? lerp(0, SCROLL.themeEnd, glide(seg(t, T.themeScrollDown[0], T.themeScrollDown[1])))
+      : lerp(SCROLL.themeEnd, 0, glide(seg(t, T.themeScrollUp[0], T.themeScrollUp[1])));
   return (
     <ScreenView
       def={S.theme}
+      scroll={scroll}
       content={
         <>
           {unselected > 0 && (
