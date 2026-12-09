@@ -384,6 +384,91 @@ Open questions (left as designed):
 - The completed card number (5355 …) is shown as a Monzo card with the
   Monzo logo, as designed.
 
+## Treezor
+
+Composition `treezor` (`src/walkthroughs/treezor/`), the first desktop
+walkthrough: 2880 × 1800 (16:10), 60 fps, 76 s. Source: Figma file "Mockups
+Jul 2026" (`XXBfjOsG7bTiAnQDAlofvJ`), section "Treezor" (`433:123318`), five
+subsections and 33 screens exported into `public/treezor/` (full screens at
+2x, the 480 pt expense drawers at 3x; node ids are listed in `timeline.ts`).
+The Figma file is never edited. Review cut: `npm run render:treezor` →
+`out/treezor-v3.mp4`; website files at 1920 × 1200, 30 fps:
+`npm run render:treezor:web` → `out/treezor-v3-web/` (plus
+`out/treezor-alpha-master.webm`); local preview: `out/treezor-preview.html`.
+
+Desktop engine (shared, new): `engine/Desktop.tsx` (the 1440 × 900 pt screen
+centred on the canvas at 1.8x, rounded corners and a soft shadow, no browser
+or laptop frame, with its own camera) and `engine/Cursor.tsx` (a macOS
+pointer that glides between targets on a slight arc and presses on clicks
+with a faint ring). The phone engine is untouched.
+
+Flow: Accounts → Main Account → Expenses (Submitted) → All Reports → New
+Expense drawer → Scan a Receipt → document window (receipt.jpeg) → Upload →
+Reading data… → the extracted values appear in their fields one by one →
+Report picker (Business Trip) → Category picker (Food & Restaurants) → the
+form scrolls, a comment is added → Add to report → Report (Business Trip) →
+Submit report → "Report submitted for approval" → OK → Expenses with the new
+report → Procurement → Atlassian request → Approve → "Approve and issue card"
+→ Card order (Card type Physical → Virtual, One-time use, scroll) → Approve →
+"Linked to:" drawer, Office → Continue → "Virtual card issued" → OK → Cards
+(the limit bars fill, Charlie Weitkamp's new card arrives at the top) → the
+virtual card drawer → close → Laura Belmont's physical card drawer, 3 s hold.
+
+Build notes:
+- Pages: the old page fades out (0.18 s) and the new content rises in band by
+  band (fade and 10 pt rise, 0.42 s, 0.06 s apart, multiply over white); the
+  sidebar crossfades, so only its selection changes.
+- Drawers slide in from the right edge (x 960..1440, hard edge, as designed)
+  over a 30 % scrim. The expense form is a 1158 pt frame shown in the 900 pt
+  drawer with its header and footer pinned; pickers push in and out
+  horizontally inside the drawer.
+- The document window and the approval modal scale up from 96.5 % as they
+  fade in. The spinner turns in place.
+- Camera: the whole interface throughout, with one gentle push-in (1.1) held
+  over the expense drawer and over the card drawers.
+- Microinteractions (v2, `micro.tsx`; none are in Figma, so they follow the
+  interface's language): hover is read from the pointer's position (150 ms
+  ramps in and out). Dark buttons lighten (white 9 %) and press to 98 %, then
+  return; the green Approve darkens slightly. Sidebar items, chips, rows and
+  cards tint by 3.5 % in their own shape (7 % pressed), rows inside rounded
+  lists keep the list's corners, selected states are untouched. Fields (Figma
+  geometry, 56 pt high, radius 12) take a light grey fill on hover with the
+  outline unchanged, and a 1.5 pt outline in their own colour (#374957, no
+  ring) only when clicked; the comment field shows a caret that blinks, follows
+  the typed text and leaves when the comment is posted. Radios and the close
+  button get a soft round halo. v3: states live only while their layer is
+  interactive (nothing reacts behind a scrim, drawer, modal or menu), an
+  element that appears under a still pointer is not hovered until it moves,
+  and the pointer rests outside the drawer while it opens.
+- Card type: the design system's "Input field dropdown" has an expanded
+  variant (arrow up) but no option list, so the menu is drawn in its language
+  (white, the field's width, radius 12, its outline, 48 pt options, a tick on
+  the selection); it opens on click, Virtual is hovered and chosen, it closes. receipt.jpeg
+  is already selected in the design, so the pointer only rests on it. "OK" on
+  "Virtual card issued" goes to Cards (no connector is designed).
+
+Corrections in the video only (approved 2026-12-09; constants in `timeline.ts`):
+
+| Where | Design | Video |
+| --- | --- | --- |
+| Expense forms after extraction (d02, d05, d08, d09) | Merchant "[Merchant name]" | UberEats, as extracted |
+| Report picker, forms, report page, success | REP-2048, REP-2023520, REP-2023 | REP-2023001 everywhere (as on the final dashboard) |
+| Virtual card drawer (433:119123) | Virtual (Temporary), cardholder Laura Belmont | Virtual (One-time), Charlie Weitkamp |
+| Purchases list, Atlassian | €1.700,50 | €1.700,00 (the request says €1.700) |
+
+Left as designed (open questions):
+- Number formats mix €10.520,50 and €10,520.50; €2,600.37 in the purchases.
+- Accounts lists Travel Expenses / Supplies, "Linked to:" Marketing / Sales;
+  the €80,570.90 total is not the sum of the accounts.
+- Placeholders: "[Linked Wallet name]", "Status", "[Card name]", "[Status]".
+- The card order is dated 2024; physical orders show Order / Cancel and
+  virtual ones Approve / Reject.
+- Every card in the list is ***4523, the drawer ***2536.
+- Pending approvals stays €1,250.00 after the submission; the final Submitted
+  filter lists an Approved row.
+- Typos: "Sales Team)" (report picker), "283 MB" for a receipt image.
+- The report page and the success screens have no sidebar.
+
 ## Masters
 
 Kept locally in `out/` (git-ignored; GitHub rejects files over 100 MB):
@@ -400,6 +485,7 @@ Kept locally in `out/` (git-ignored; GitHub rejects files over 100 MB):
 - `nobo-v3.mp4` – Nobo review cut, send + convert (`npm run render:nobo`); `nobo-alpha-master.webm` – its transparent master; `nobo-v3-web/` – its website files, for review before they replace `assets/videos`. `previous/nobo-v2/` – v2 (website files, master, review cut); `nobo-v1.mp4` and `previous/nobo-v1/` – the send-only version.
 - `salad-v1.mp4`, `salad-v2.mp4`, `salad-v3.mp4` – Salad review cuts (`npm run render:salad` renders v3). v3: My Card entrance animation; `previous/salad-v2/` keeps the v2 website files and alpha master. v2: "10 accounts", seven synced indicator dots, smoother carousel. `previous/salad-v1/` keeps the v1 website file (a WebM cut short when its render was stopped); `salad-alpha-master.webm` – its transparent master. Later versions keep earlier website files in `previous/salad-vN/`.
 - `ondal-v1.mp4`, `ondal-v2.mp4` – Ondal review cuts (`npm run render:ondal` renders v2). v2 (43.9 s): on 50 % the repayment amount crossfades from 256 to 128 GBP with the chip (0.25 s, no intermediate figures) instead of counting down, and the "Repayment successful!" dialogue follows the loading spinner; everything else as v1. `previous/ondal-v1/` keeps the v1 website files and alpha master; `ondal-alpha-master.webm` – the current transparent master. Later versions keep earlier website files in `previous/ondal-vN/`.
+- `treezor-v1.mp4`, `treezor-v2.mp4`, `treezor-v3.mp4` – Treezor review cuts (`npm run render:treezor` renders v3: microinteractions corrected, Card type menu, 77.3 s); `treezor-alpha-master.webm` – the v3 transparent master, 2880 × 1800, 60 fps; `treezor-v3-web/` – its website files (1920 × 1200, 30 fps), for review. `treezor-v1-web/`, `treezor-v2-web/` and `previous/treezor-v1/`, `previous/treezor-v2/` keep earlier versions.
 - ProRes 4444 alpha master on demand (several GB):
   `node scripts/render-web.mjs numu --prores`.
 

@@ -15,7 +15,9 @@
     "render:salad": "remotion render src/index.ts salad out/salad-v3.mp4 --codec=h264 --crf=16",
     "render:salad:web": "node scripts/render-web.mjs salad --fallback '#8EADA4' --master",
     "render:ondal": "remotion render src/index.ts ondal out/ondal-v2.mp4 --codec=h264 --crf=16",
-    "render:ondal:web": "node scripts/render-web.mjs ondal --fallback '#E9D49B' --master"
+    "render:ondal:web": "node scripts/render-web.mjs ondal --fallback '#E9D49B' --master",
+    "render:treezor": "remotion render src/index.ts treezor out/treezor-v3.mp4 --codec=h264 --crf=16",
+    "render:treezor:web": "node scripts/render-web.mjs treezor --scale 0.6666666666666666 --fallback '#faf9f7' --master --out-dir out/treezor-v3-web"
   },
   "dependencies": {
     "@remotion/cli": "4.0.549",
