@@ -1368,6 +1368,13 @@ footer {
   margin-inline: calc((100% - 800px) / 2);
 }
 
+/* Only the video grows: the heading and description keep the prose width. */
+.cs-prose .cs-video--big .cs-video__heading,
+.cs-prose .cs-video--big .cs-video__desc {
+  max-width: 680px;
+  margin-inline: auto;
+}
+
 .cs-prose .cs-video__heading {
   font-size: var(--size-xl);
   margin-top: 0;
