@@ -87,6 +87,37 @@
       "tocLabel": "Overview"
     },
     {
+      "type": "video",
+      "heading": "The experience in action",
+      "description": "One platform for spending and control: an employee files an expense into a report, a manager approves a purchase and orders a one-time virtual card, and the new card appears in the team's cards.",
+      "label": "Walkthrough of the Treezor web platform: browsing account activity, creating a new expense with its report, category and comment, submitting the report, approving a purchase request and issuing a card, choosing a virtual one-time card with a maximum amount and a linked account, then opening the new card and another team card in Cards.",
+      "sources": {
+        "webm": "assets/videos/treezor-walkthrough.webm",
+        "hevc": "assets/videos/treezor-walkthrough.hevc.mov",
+        "mp4": "assets/videos/treezor-walkthrough.mp4"
+      },
+      "fallbackBackground": "#D5F3EF",
+      "poster": "assets/videos/treezor-walkthrough-poster.webp",
+      "width": 1920,
+      "height": 1200,
+      "appearance": {
+        "background": "#D5F3EF",
+        "transparent": false,
+        "paddingX": 32,
+        "paddingY": 0,
+        "scale": 100,
+        "radius": 16,
+        "size": "standard",
+        "fitScreen": true
+      },
+      "playback": {
+        "autoplay": true,
+        "loop": true,
+        "controls": true,
+        "fullscreen": true
+      }
+    },
+    {
       "type": "section",
       "id": "problem",
       "heading": "Users & Problem",
