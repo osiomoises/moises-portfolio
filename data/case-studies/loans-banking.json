@@ -76,6 +76,10 @@
           "html": "Building on an existing payday lending business, the project expanded into personal banking for underserved UK consumers across two brands: Ondal and My Finance Club. The solution brings personal lending, repayments, multi-currency accounts, cards, and everyday banking into a shared product experience adapted to each brand.\n\nMid-project, a banking provider change required us to rethink payment and card flows, while the scope expanded to multiple currencies, accounts, and savings pots.\n\nAs Product Designer, I owned the end-to-end mobile experience across research, UX/UI design, prototyping, and validation. I designed key lending and banking journeys and worked closely with Engineering and Compliance to keep the experience simple, compliant, and technically feasible as the banking provider and product scope changed."
         },
         {
+          "type": "videoRef",
+          "videoId": "video-1"
+        },
+        {
           "type": "infoListCard",
           "title": "Business goals",
           "items": [
@@ -89,8 +93,8 @@
     },
     {
       "type": "video",
-      "heading": "The experience in action",
-      "description": "Lending and everyday banking in one app: repaying half a loan with a newly added debit card, confirming with a passcode, and seeing the loan balance and activity update straight away.",
+      "id": "video-1",
+      "name": "Ondal walkthrough",
       "label": "Walkthrough of the Ondal app: opening the GBP balance, the loan, repaying 50 % (256 to 128 GBP), adding a new debit card, entering the security passcode, the repayment success message, the loan updating to 128 GBP and the repayment appearing in Activity on Home.",
       "sources": {
         "webm": "assets/videos/ondal-walkthrough.webm",

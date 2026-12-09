@@ -76,6 +76,10 @@
           "html": "I designed the end-to-end prototype across banking, cards, crypto, and cross-border transfers using Railsr's sandbox environment and simulated crypto transactions. The client used it to demonstrate the product to investors and prospective partners ahead of live infrastructure development."
         },
         {
+          "type": "videoRef",
+          "videoId": "video-1"
+        },
+        {
           "type": "infoListCard",
           "title": "Business Objectives",
           "items": [
@@ -98,8 +102,8 @@
     },
     {
       "type": "video",
-      "heading": "The experience in action",
-      "description": "Sending crypto to a friend, from the familiar banking dashboard to choosing a contact, entering an amount in pounds and seeing the transaction arrive in the history.",
+      "id": "video-1",
+      "name": "Nobo walkthrough",
       "label": "Walkthrough of the Nobo Finance app: switching from the fiat dashboard to crypto, sending £100 of USDC to a contact, confirming with a PIN and returning to the updated crypto dashboard.",
       "sources": {
         "webm": "assets/videos/nobo-walkthrough.webm",

@@ -416,7 +416,38 @@ ${panels}
 </figure>`;
   },
 
-  block(b) {
+  /* ── Video references ────────────────────────────────────────────────────
+     A standalone body Video block (type 'video' with an id) owns the files,
+     styling and playback settings. A nested 'videoRef' block in a section
+     ({ type: 'videoRef', videoId }) shows that video at its own position;
+     a referenced video is then not shown at its standalone position.
+     Each video renders once (the first reference wins); a reference to a
+     missing video renders nothing. Bodies without references are unchanged. */
+  videoRefContext(items) {
+    const byId = {};
+    (items || []).forEach(it => { if (it && it.type === 'video' && it.id) byId[it.id] = it; });
+    const referenced = new Set();
+    (items || []).forEach(it => {
+      if (it && it.type === 'section') (it.blocks || []).forEach(b => {
+        if (b && b.type === 'videoRef' && byId[b.videoId]) referenced.add(b.videoId);
+      });
+    });
+    return { byId, referenced, rendered: new Set() };
+  },
+
+  videoRef(b, ctx) {
+    const v = ctx && ctx.byId[b.videoId];
+    if (!v || ctx.rendered.has(b.videoId)) return '';
+    ctx.rendered.add(b.videoId);
+    return Renderer.video(v);
+  },
+
+  // Name shown for a video in the editor (Video card and Video Reference).
+  videoName(v) {
+    return (v && (v.name || v.heading)) || 'Untitled video';
+  },
+
+  block(b, ctx) {
     switch (b.type) {
       case 'paragraph':
         // "cs-paragraph" lets style.css preserve line breaks the author typed
@@ -464,13 +495,16 @@ ${panels}
       case 'video':
         return Renderer.video(b);
 
+      case 'videoRef':
+        return Renderer.videoRef(b, ctx);
+
       default:
         return '';
     }
   },
 
-  section(s) {
-    const blocks = s.blocks.map(b => Renderer.block(b)).join('\n');
+  section(s, ctx) {
+    const blocks = s.blocks.map(b => Renderer.block(b, ctx)).join('\n');
     return `<section id="${esc(s.id)}">
   <h2>${esc(s.heading)}</h2>
   ${blocks}
@@ -478,10 +512,11 @@ ${panels}
   },
 
   body(items) {
+    const ctx = Renderer.videoRefContext(items);
     return (items || []).map(item => {
-      if (item.type === 'section')  return Renderer.section(item);
+      if (item.type === 'section')  return Renderer.section(item, ctx);
       if (item.type === 'carousel') return Renderer.carousel(item);
-      if (item.type === 'video')    return Renderer.video(item);
+      if (item.type === 'video')    return ctx.referenced.has(item.id) ? '' : Renderer.video(item);
       return '';
     }).join('\n');
   },

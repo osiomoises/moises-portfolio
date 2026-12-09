@@ -71,6 +71,10 @@
           "html": "As Lead Product Designer, I led the end-to-end redesign across onboarding, navigation, card ordering, top-ups, currency conversion, balances, transactions, and card management, using competitive analysis and usability testing to validate the direction."
         },
         {
+          "type": "videoRef",
+          "videoId": "video-1"
+        },
+        {
           "type": "infoListCard",
           "title": "Business goals",
           "items": [
@@ -93,8 +97,8 @@
     },
     {
       "type": "video",
-      "heading": "The experience in action",
-      "description": "Moving money between currency wallets, from choosing a balance to seeing the converted funds arrive.",
+      "id": "video-1",
+      "name": "TUI walkthrough",
       "label": "Walkthrough of the TUI Travel Money app: browsing the currency wallets, converting 150 GBP to EUR, confirming with a passcode and returning to the updated overview.",
       "sources": {
         "webm": "assets/videos/tui-walkthrough.webm",

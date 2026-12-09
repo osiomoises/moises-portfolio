@@ -754,6 +754,9 @@
       padding: 16px;
       margin-bottom: 12px;
     }
+    .video-card__name { font-size: 13px; font-weight: 600; color: #334155; margin-right: auto; margin-left: 8px; }
+    .video-ref__name { font-size: 14px; font-weight: 600; color: #334155; margin: 2px 0 8px; }
+    .video-ref__name--missing { color: #b91c1c; }
     .video-editor__group {
       font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase;
       letter-spacing: 0.08em; margin: 18px 0 8px; padding-top: 12px; border-top: 1px solid #e2e8f0;
@@ -1058,6 +1061,25 @@ let ART_CACHE = {};     // id → loaded article object (keeps unsaved edits whe
 /* ─────────────────────────────────────────────
    Section ID / TOC helpers
 ───────────────────────────────────────────────*/
+// Stable id for a standalone Video block, so Video Reference blocks can point at it.
+function nextVideoId(doc) {
+  const existing = new Set((doc.body || []).filter(i => i.type === 'video' && i.id).map(i => i.id));
+  let n = 1;
+  while (existing.has(`video-${n}`)) n++;
+  return `video-${n}`;
+}
+
+// Standalone body videos (the ones a Video Reference can point at).
+function standaloneVideos(doc) {
+  return (doc.body || []).filter(i => i.type === 'video');
+}
+
+// Sections that reference a given video, by heading (for the Video card note).
+function videoRefSections(doc, videoId) {
+  return (doc.body || []).filter(i => i.type === 'section'
+    && (i.blocks || []).some(b => b.type === 'videoRef' && b.videoId === videoId));
+}
+
 function nextSectionId(doc) {
   const existing = new Set(doc.body.filter(i => i.type === 'section').map(i => i.id));
   let n = 1;
@@ -2468,18 +2490,23 @@ function renderCarouselFields(carousel, container, rerender, idHint) {
 /* ─────────────────────────────────────────────
    Video block
    Data (same object in a section's blocks or standalone in the body):
-   { type: 'video', heading, description, label,
+   { type: 'video', id, name, heading, description, label,
      sources: { webm, hevc, mp4 }, fallbackBackground, poster, width, height,
      appearance: { background, transparent, paddingX, paddingY, scale, radius, size, fitScreen },
      playback:   { autoplay, loop, controls, fullscreen } }
+   Standalone body videos carry a stable id and a name; a Video Reference
+   block ({ type: 'videoRef', videoId }) in a section places one of them at
+   that position (see Renderer.videoRef) without copying its settings.
    Rendered by Renderer.video and played by VideoBlock (main.js); the preview
    below runs both inside an iframe with the site's own style.css, so it shows
    exactly what the case study page will show.
 ───────────────────────────────────────────────*/
-function videoDefault() {
+function videoDefault(doc) {
   const D = Renderer.VIDEO_DEFAULTS;
   return {
-    type: 'video', heading: '', description: '',
+    type: 'video',
+    ...(doc ? { id: nextVideoId(doc), name: '' } : {}),
+    heading: '', description: '',
     sources: { webm: '', hevc: '', mp4: '' },
     poster: '', width: 1080, height: 1350,
     appearance: Object.assign({}, D.appearance),
@@ -2640,8 +2667,11 @@ function renderVideoFields(block, container, idHint) {
   /* ── Content ── */
   const g = t => { const h = el('p', 'video-editor__group'); h.textContent = t; container.appendChild(h); };
   g('Content');
-  container.appendChild(fieldRow('Heading', inp(block.heading || '', v => { block.heading = v || undefined; rebuild(); }, 'Optional, e.g. The experience in action')));
-  container.appendChild(fieldRow('Description', ta(block.description || '', v => { block.description = v || undefined; rebuild(); }, 2)));
+  container.appendChild(fieldRow('Heading', inp(block.heading || '', v => { block.heading = v || undefined; rebuild(); }, 'Optional. Hidden when empty')));
+  const descWrap = el('div');
+  descWrap.append(ta(block.description || '', v => { block.description = v || undefined; rebuild(); }, 2),
+    hint('Optional. Hidden when empty.'));
+  container.appendChild(fieldRow('Description', descWrap));
   const labelWrap = el('div');
   labelWrap.append(inp(block.label || '', v => { block.label = v || undefined; rebuild(); }, 'Defaults to the heading'),
     hint('Read by screen readers. Describe what the walkthrough shows.'));
@@ -2788,11 +2818,35 @@ function renderVideoFields(block, container, idHint) {
   buildPreview();
 }
 
+/* Video Reference: places a standalone Video block inside a section.
+   Only the id is stored; files, styling and playback stay on the Video block. */
+function renderVideoRefFields(block, container, rerender, doc) {
+  const vids = doc ? standaloneVideos(doc).filter(v => v.id) : [];
+  const target = vids.find(v => v.id === block.videoId);
+
+  const name = el('p', 'video-ref__name');
+  name.dataset.videoRefName = block.videoId || '';
+  name.textContent = target ? Renderer.videoName(target) : (block.videoId ? 'Missing video' : 'No video selected');
+  if (!target) name.classList.add('video-ref__name--missing');
+  container.appendChild(name);
+
+  if (vids.length) {
+    const opts = (target ? [] : [{ value: '', label: 'Choose a video…' }])
+      .concat(vids.map(v => ({ value: v.id, label: Renderer.videoName(v) })));
+    container.appendChild(fieldRow('Video', select(target ? block.videoId : '', v => { block.videoId = v; rerender(); }, opts)));
+  }
+  container.appendChild(hint(target
+    ? 'Shows this video here on the case study, instead of at its own position. Edit files, styling and playback in its Video block. Removing this reference keeps the video.'
+    : (vids.length
+      ? 'The referenced video no longer exists, so nothing shows here. Pick another video or remove this reference.'
+      : 'This case study has no Video block yet. Add one with “+ Add video” below the sections.')));
+}
+
 const BLOCK_COLORS = {
   paragraph: '#3b82f6', callout: '#d97706', subheading: '#7c3aed',
   list: '#16a34a', image: '#db2777', carousel: '#ea580c', metrics: '#0891b2',
   personas: '#0f766e', infoListCard: '#64748b', keyInsightsTable: '#b5603a',
-  video: '#be123c',
+  video: '#be123c', videoRef: '#be123c',
 };
 
 const BLOCK_TYPES = [
@@ -2807,6 +2861,7 @@ const BLOCK_TYPES = [
   { value: 'carousel',     label: 'Carousel' },
   { value: 'metrics',      label: 'Metrics' },
   { value: 'video',        label: 'Video' },
+  { value: 'videoRef',     label: 'Video Reference' },
 ];
 
 const COMPLEX_BLOCKS = ['personas', 'carousel', 'metrics', 'infoListCard', 'keyInsightsTable', 'video'];
@@ -2823,7 +2878,7 @@ const CAROUSEL_SIZE_OPTIONS = [
   { value: 'fullwidth', label: 'Full width' },
 ];
 
-function blockDefault(type) {
+function blockDefault(type, doc) {
   switch (type) {
     case 'paragraph':    return { type: 'paragraph',    html: '' };
     case 'subheading':   return { type: 'subheading',   text: '' };
@@ -2836,16 +2891,22 @@ function blockDefault(type) {
     case 'infoListCard':       return { type: 'infoListCard', title: '', items: [''] };
     case 'keyInsightsTable':  return { type: 'keyInsightsTable', title: 'Key insights', items: [{ finding: '', insight: '' }] };
     case 'video':        return videoDefault();
+    case 'videoRef': {
+      // Point at the first standalone video that no section places yet
+      const vids = doc ? standaloneVideos(doc) : [];
+      const free = vids.find(v => v.id && !videoRefSections(doc, v.id).length) || vids.find(v => v.id);
+      return { type: 'videoRef', videoId: free ? free.id : '' };
+    }
     default: return null;
   }
 }
 
-function renderBlock(block, container, rerender, onRemove, blocksArray, bi, idHint) {
+function renderBlock(block, container, rerender, onRemove, blocksArray, bi, idHint, doc) {
   const wrap = el('div', 'block-wrap');
 
   // Header: chip + move up/down + optional remove button
   const header = el('div', 'block-header');
-  header.appendChild(chip(block.type, BLOCK_COLORS[block.type] || '#64748b'));
+  header.appendChild(chip(block.type === 'videoRef' ? 'Video Reference' : block.type, BLOCK_COLORS[block.type] || '#64748b'));
 
   const headerActions = el('div', 'block-header-actions');
 
@@ -2921,6 +2982,10 @@ function renderBlock(block, container, rerender, onRemove, blocksArray, bi, idHi
 
     case 'video':
       renderVideoFields(block, wrap, idHint);
+      break;
+
+    case 'videoRef':
+      renderVideoRefFields(block, wrap, rerender, doc);
       break;
 
     case 'metrics': {
@@ -3013,6 +3078,9 @@ function renderBodyEditor(doc, containerId, opts) {
   container.innerHTML = '';
   const rerender = () => renderBodyEditor(doc, containerId, opts);
   const notify = () => opts.onChange && opts.onChange();
+
+  // Older data: give standalone videos the stable id a Video Reference needs
+  doc.body.forEach(item => { if (item.type === 'video' && !item.id) item.id = nextVideoId(doc); });
 
   doc.body.forEach((item, idx) => {
     if (item.type === 'section') {
@@ -3109,7 +3177,7 @@ function renderBodyEditor(doc, containerId, opts) {
           item.blocks.splice(bi, 1);
           rerender();
         };
-        renderBlock(block, blocksWrap, rerender, onRemove, item.blocks, bi, doc.id);
+        renderBlock(block, blocksWrap, rerender, onRemove, item.blocks, bi, doc.id, doc);
       });
       card.appendChild(blocksWrap);
 
@@ -3126,7 +3194,7 @@ function renderBodyEditor(doc, containerId, opts) {
       const addBlockBtn = el('button', 'btn-add-inline');
       addBlockBtn.textContent = '+ Add block';
       addBlockBtn.onclick = () => {
-        const def = blockDefault(sel.value);
+        const def = blockDefault(sel.value, doc);
         if (def) { item.blocks.push(def); rerender(); }
       };
       addRow.appendChild(sel);
@@ -3192,6 +3260,10 @@ function renderBodyEditor(doc, containerId, opts) {
       const card = el('div', 'video-card');
       const header = el('div', 'persona-card-header');
       header.appendChild(chip('Video', BLOCK_COLORS.video));
+      const headerName = el('span', 'video-card__name');
+      headerName.dataset.videoName = item.id;
+      headerName.textContent = Renderer.videoName(item);
+      header.appendChild(headerName);
       const headerActions = el('div', 'section-header-actions');
       const mk = (text, title, disabled, fn, cls) => {
         const b = el('button', 'btn-action' + (cls ? ' ' + cls : ''));
@@ -3208,13 +3280,32 @@ function renderBodyEditor(doc, containerId, opts) {
           rerender(); notify();
         }),
         mk('Remove', 'Remove this video', false, () => {
-          if (!confirm(`Remove this video block${item.heading ? ` "${item.heading}"` : ''}?\n\nIts settings will be lost (the video files stay in assets/videos).`)) return;
+          const refs = videoRefSections(doc, item.id);
+          const refNote = refs.length ? `\n\nIt is placed in ${refs.map(r => `"${r.heading || r.id}"`).join(', ')}; that Video Reference will show as missing.` : '';
+          if (!confirm(`Remove this video block "${Renderer.videoName(item)}"?\n\nIts settings will be lost (the video files stay in assets/videos).${refNote}`)) return;
           doc.body.splice(idx, 1);
           rerender(); notify();
         }, 'btn-action--danger'),
       );
       header.appendChild(headerActions);
       card.appendChild(header);
+
+      // Name (shown in Video Reference blocks) and where the video is placed
+      const nameWrap = el('div');
+      nameWrap.append(inp(item.name || '', v => {
+        item.name = v || undefined;
+        const label = Renderer.videoName(item);
+        document.querySelectorAll('[data-video-name], [data-video-ref-name]').forEach(n => {
+          if ((n.dataset.videoName || n.dataset.videoRefName) === item.id) n.textContent = label;
+        });
+        document.querySelectorAll(`.blocks-wrap option[value="${CSS.escape(item.id)}"]`).forEach(o => { o.textContent = label; });
+      }, 'e.g. Treezor walkthrough'), hint('Identifies this video in Video Reference blocks. Not shown on the site.'));
+      card.appendChild(fieldRow('Name', nameWrap));
+      const refs = videoRefSections(doc, item.id);
+      card.appendChild(fieldRow('Placement', hint(refs.length
+        ? `In ${refs.map(r => r.heading || r.id).join(', ')} (Video Reference). Not shown here on the site.`
+        : 'Here, between sections. Add a Video Reference block in a section to place it there instead.')));
+
       renderVideoFields(item, card, doc.id);
       container.appendChild(card);
     }
@@ -3237,7 +3328,7 @@ function renderBodyEditor(doc, containerId, opts) {
 
   // ── Add video (standalone, between sections) ──
   const addVideoBtn = addBtn('+ Add video', () => {
-    doc.body.push(videoDefault());
+    doc.body.push(videoDefault(doc));
     rerender();
     notify();
   });

@@ -76,6 +76,10 @@
           "html": "Salad already offered Salad Loans, a personal loan product for UK customers. Alongside the lending business, the company had also developed an MVP mobile app using Open Banking to help users understand their spending and financial health.\n\nThe opportunity was to evolve this MVP into a broader credit-building experience, particularly for people with low, limited, or damaged credit profiles, including customers who may not qualify for a Salad loan.\n\nThe redesigned Salad app brings together financial insights, credit information, personalised guidance, practical credit-building actions, and the new Salad Card to help users strengthen their credit profile over time.\n\nMy role was to evolve the existing MVP into a clearer, more actionable experience while designing the new credit and card journeys.\n"
         },
         {
+          "type": "videoRef",
+          "videoId": "video-1"
+        },
+        {
           "type": "infoListCard",
           "title": "Business goals",
           "items": [
@@ -100,8 +104,8 @@
     },
     {
       "type": "video",
-      "heading": "The experience in action",
-      "description": "One app for everyday money and credit: connected bank accounts, a clear view of spending, and a credit score that improves over time with guidance on what to do next.",
+      "id": "video-1",
+      "name": "Salad walkthrough",
       "label": "Walkthrough of the Salad app: swiping through connected bank accounts, opening Monzo and Monese, the virtual card, spending insights by category and account, the credit score rising from 330 to 604, tips to improve it and the score history.",
       "sources": {
         "webm": "assets/videos/salad-walkthrough.webm",

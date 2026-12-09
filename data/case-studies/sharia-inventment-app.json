@@ -76,6 +76,10 @@
           "html": "As Lead Product Designer, I owned the end-to-end experience across onboarding, portfolio management, dashboard design, prototyping, and usability validation, working closely with Product, Engineering, and Compliance."
         },
         {
+          "type": "videoRef",
+          "videoId": "video-1"
+        },
+        {
           "type": "infoListCard",
           "title": "Business goals",
           "items": [
@@ -127,8 +131,8 @@
     },
     {
       "type": "video",
-      "heading": "The experience in action",
-      "description": "A guided journey from investment strategy to a personalised financial goal.",
+      "id": "video-1",
+      "name": "Numu walkthrough",
       "label": "Walkthrough of the Numu app: from the investor profile and portfolio strategy to creating a Holidays savings goal.",
       "sources": {
         "webm": "assets/videos/numu-walkthrough.webm",

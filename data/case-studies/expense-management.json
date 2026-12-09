@@ -74,6 +74,10 @@
           "html": "The platform launched in beta, with usability testing validating the core journeys while longer-term product metrics continue to be tracked."
         },
         {
+          "type": "videoRef",
+          "videoId": "video-1"
+        },
+        {
           "type": "infoListCard",
           "title": "Success metrics",
           "items": [
@@ -88,8 +92,8 @@
     },
     {
       "type": "video",
-      "heading": "The experience in action",
-      "description": "One platform for spending and control: an employee files an expense into a report, a manager approves a purchase and orders a one-time virtual card, and the new card appears in the team's cards.",
+      "id": "video-1",
+      "name": "Treezor walkthrough",
       "label": "Walkthrough of the Treezor web platform: browsing account activity, creating a new expense with its report, category and comment, submitting the report, approving a purchase request and issuing a card, choosing a virtual one-time card with a maximum amount and a linked account, then opening the new card and another team card in Cards.",
       "sources": {
         "webm": "assets/videos/treezor-walkthrough.webm",
