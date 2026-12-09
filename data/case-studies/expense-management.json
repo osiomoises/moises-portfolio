@@ -107,7 +107,7 @@
         "paddingY": 0,
         "scale": 100,
         "radius": 16,
-        "size": "standard",
+        "size": "big",
         "fitScreen": true
       },
       "playback": {
